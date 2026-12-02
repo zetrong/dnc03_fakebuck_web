@@ -113,8 +113,10 @@ src/
   - `fieldErrors` → `setError(field, ...)` แสดงใต้ช่องนั้น
   - `formError` → `setError("root", ...)` แสดงเป็น `<Alert variant="destructive">` บนสุดของฟอร์ม
 - **action throw:** ครอบ `await action()` ด้วย try/catch ใน transition เสมอ action ออกแบบไว้ไม่ให้ throw แต่ request ไปหา Next server ยังล้มได้ (server ล่ม, เน็ตหลุด) ถ้าไม่ catch error จะเด้งไป error boundary
+  - บรรทัดแรกของ `catch` ต้องเป็น `unstable_rethrow(e)` (จาก `next/navigation`) เพราะ action ที่เรียก `redirect()` ตอนสำเร็จจะทำให้ `await` ฝั่ง client throw `NEXT_REDIRECT` ออกมา ต้องส่งคืนให้ Next จัดการ ไม่อย่างนั้นจะกลายเป็น error ในฟอร์ม
   - `TypeError` → `NETWORK_ERROR_MESSAGE`
   - error อื่น → `DEFAULT_ERROR_MESSAGE`
+- **ล้างฟอร์มตอนถูกซ่อน:** ฟอร์มที่มีรหัสผ่านหรือข้อมูลที่ไม่ควรค้าง ใส่ `useLayoutEffect(() => () => reset(), [reset])` เพราะโปรเจกต์เปิด `cacheComponents` ตอนออกจากหน้า Next จะซ่อนหน้าไว้ใน `<Activity>` แทนการ unmount ค่าในช่องกรอกและ error จึงยังค้างอยู่ใน DOM (ดู [Logout](#logout))
 
 ## การเรียก api
 
