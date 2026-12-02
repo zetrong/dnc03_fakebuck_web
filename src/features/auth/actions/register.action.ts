@@ -1,13 +1,16 @@
 "use server";
 
-import type { ApiErrorDetail } from "@/lib/api";
+import { z } from "zod";
 import {
   registerSchema,
   type RegisterInput,
 } from "@/features/auth/schemas/register.schema";
 
+// One message per field, keyed by the form's field names.
+export type RegisterFieldErrors = Partial<Record<keyof RegisterInput, string>>;
+
 export type RegisterResult =
-  { ok: true } | { ok: false; code: string; details?: ApiErrorDetail[] };
+  { ok: true } | { ok: false; code: string; fieldErrors?: RegisterFieldErrors };
 
 export async function registerAction(
   input: RegisterInput,
@@ -17,16 +20,15 @@ export async function registerAction(
   const parsed = registerSchema.safeParse(input);
 
   if (!parsed.success) {
+    const { fieldErrors } = z.flattenError(parsed.error);
     return {
       ok: false,
       code: "VALIDATION_ERROR",
-      // Same shape as the api's VALIDATION_ERROR details, so the form
-      // handles both the same way.
-      details: parsed.error.issues.map((issue) => ({
-        field: issue.path.join("."),
-        code: issue.code,
-        message: issue.message,
-      })),
+      fieldErrors: {
+        email: fieldErrors.email?.[0],
+        password: fieldErrors.password?.[0],
+        confirmPassword: fieldErrors.confirmPassword?.[0],
+      },
     };
   }
 

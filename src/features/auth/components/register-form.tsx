@@ -19,11 +19,6 @@ import {
 } from "@/features/auth/schemas/register.schema";
 
 const FIELDS = ["email", "password", "confirmPassword"] as const;
-type FieldName = (typeof FIELDS)[number];
-
-function isFieldName(name: string): name is FieldName {
-  return (FIELDS as readonly string[]).includes(name);
-}
 
 export function RegisterForm() {
   const {
@@ -48,11 +43,10 @@ export function RegisterForm() {
       return;
     }
 
-    if (result.code === "VALIDATION_ERROR" && result.details) {
-      for (const detail of result.details) {
-        if (isFieldName(detail.field)) {
-          setError(detail.field, { message: detail.message });
-        }
+    if (result.fieldErrors) {
+      for (const field of FIELDS) {
+        const message = result.fieldErrors[field];
+        if (message) setError(field, { message });
       }
       return;
     }
