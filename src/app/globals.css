@@ -1,1 +1,5 @@
 @import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-ibm-plex-sans-thai);
+}
