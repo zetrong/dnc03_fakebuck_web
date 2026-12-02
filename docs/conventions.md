@@ -38,6 +38,7 @@ src/
 ├── app/                      # routing เท่านั้น: layout, page, metadata
 │   ├── (auth)/               # route group ของหน้า auth ใช้ layout ร่วมกัน
 │   │   ├── layout.tsx
+│   │   ├── login/page.tsx
 │   │   └── register/page.tsx
 │   ├── layout.tsx
 │   └── globals.css           # theme tokens
@@ -50,6 +51,7 @@ src/
 │       ├── api/              # เรียก api       (*.api.ts)
 │       ├── components/       # UI ของฟีเจอร์
 │       ├── schemas/          # zod schema      (*.schema.ts)
+│       ├── session.ts        # (auth เท่านั้น) เขียน cookie ของ token
 │       └── types.ts          # type ของข้อมูลจาก api
 └── lib/                      # ของกลาง: api client, utils, ข้อความ error
 ```
@@ -87,6 +89,8 @@ src/
 - **โครง:** ใช้ shadcn `FieldGroup` / `Field` / `FieldLabel` / `FieldError` ไม่ประกอบ `Label` กับ `div` เอง
 - **validation:** ใช้ `zodResolver(schema)` กับ `mode: "onTouched"` และใส่ `defaultValues` ให้ครบทุกช่อง
 - **schema:** กฎต้องตรงกับ api (ใส่ comment อ้างเอกสาร api ไว้) ข้อความ error เป็นภาษาไทย
+  - field ที่กฎเหมือนกันหลายฟอร์มให้แยกเป็น `<field>.schema.ts` เช่น `emailSchema` ใน `features/auth/schemas/email.schema.ts`
+  - แยกเฉพาะตอนที่กฎเหมือนกันจริง เช่น password ตอน login เช็คแค่ไม่ว่าง แต่ตอน register ตรวจกฎความแข็งแรง จึงไม่รวมกัน
 - **ช่องที่ invalid:** ใส่ทั้ง `data-invalid` ที่ `Field` และ `aria-invalid` ที่ `Input`
 
 ```tsx
@@ -130,7 +134,7 @@ Client component ──▶ Server Action ──▶ api layer ──▶ lib/api.t
 - validate input ด้วย schema เดิมอีกรอบเสมอ เพราะใครก็ POST เข้า action ตรงๆ ได้
 - ส่งไป api เฉพาะ field ที่ api รับ เช่น ไม่ส่ง `confirmPassword`
 - คืน error เป็นค่า (`{ ok: false, ... }`) แทนการ throw ถ้าสำเร็จแล้วไม่ต้องเปลี่ยนหน้า ให้คืน `{ ok: true }` แล้วใช้ type เป็น union
-- ถ้าสำเร็จแล้วต้องเปลี่ยนหน้า ให้ `redirect()` จาก action เลย แล้ว type ของผลลัพธ์มีแค่กรณี fail เช่น `registerAction` ที่ redirect ไป `/login`
+- ถ้าสำเร็จแล้วต้องเปลี่ยนหน้า ให้ `redirect()` จาก action เลย แล้ว type ของผลลัพธ์มีแค่กรณี fail เช่น `registerAction` ที่ redirect ไป `/login` และ `loginAction` ที่ redirect ไป `/` (ทั้งคู่ใช้ `RedirectType.replace` กด Back แล้วไม่กลับไปฟอร์มที่ส่งไปแล้ว)
 
 ```ts
 // Only failures are returned: on success the action redirects to /login.
@@ -171,6 +175,19 @@ export async function registerUser(body: RegisterUserBody): Promise<User> {
 - เขียนเงื่อนไขจาก `code` เท่านั้น ห้ามใช้ `message` เพราะ api เปลี่ยน message ได้
 - ข้อความ error กลางอยู่ใน `lib/error-messages.ts` (`NETWORK_ERROR_MESSAGE`, `DEFAULT_ERROR_MESSAGE`) ไม่เขียนข้อความเดิมซ้ำหลายที่
 - `console.error` เฉพาะกรณีที่ไม่ควรเกิด (error ที่ไม่ใช่ `ApiError`, `INVALID_RESPONSE`) เพื่อให้เห็นใน log ฝั่ง server
+
+## Session (token)
+
+- token จาก `POST /auth/login` เก็บใน cookie ที่ Next server ตั้งให้ ผ่าน `setSession(tokens)` ใน `features/auth/session.ts` JavaScript ฝั่งเบราว์เซอร์อ่านไม่ได้
+- เรียก `setSession` ได้เฉพาะใน Server Action หรือ Route Handler เพราะตั้ง cookie ระหว่าง render ไม่ได้
+
+| cookie          | ค่า             | `maxAge`                                        |
+| --------------- | -------------- | ----------------------------------------------- |
+| `access_token`  | `accessToken`  | `expiresIn` จาก api (ตอนนี้ 900 วินาที)             |
+| `refresh_token` | `refreshToken` | 15 วัน (ค่าคงที่ `REFRESH_TOKEN_MAX_AGE` ตรงกับ api) |
+
+- ทุก cookie เป็น `httpOnly`, `sameSite: "lax"`, `path: "/"` และ `secure` เฉพาะ production (dev เป็น http)
+- ถ้า api เปลี่ยนอายุ refresh token ต้องแก้ `REFRESH_TOKEN_MAX_AGE` ด้วย เพราะ api ไม่ได้ส่งค่านี้กลับมา
 
 ## Environment variables
 
