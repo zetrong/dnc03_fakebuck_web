@@ -46,8 +46,7 @@ export function RegisterForm() {
         </Field>
 
         <FieldDescription className="text-xs">
-          เมื่อคลิก &quot;สมัครใช้งาน&quot;
-          แสดงว่าคุณยอมรับข้อกำหนดและนโยบายของเรา
+          เมื่อคลิก &quot;สมัครใช้งาน&quot; แสดงว่าคุณยอมรับข้อกำหนดและนโยบายของเรา
         </FieldDescription>
 
         <div className="flex flex-col items-center gap-4">
