@@ -40,10 +40,14 @@ src/
 │   │   ├── layout.tsx
 │   │   ├── login/page.tsx
 │   │   └── register/page.tsx
+│   ├── (main)/               # route group ของหน้าหลังล็อกอิน มี header ด้านบน
+│   │   ├── layout.tsx
+│   │   └── page.tsx          # หน้า home (/)
 │   ├── layout.tsx
 │   └── globals.css           # theme tokens
 ├── components/
 │   ├── ui/                   # ไฟล์จาก shadcn CLI ห้ามแก้มือ
+│   ├── header/               # header แบบ Facebook ของ (main)
 │   └── logo.tsx              # component กลางที่ใช้ข้ามฟีเจอร์
 ├── features/
 │   └── <feature>/
