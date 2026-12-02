@@ -42,7 +42,8 @@ src/
 │   │   └── register/page.tsx
 │   ├── (main)/               # route group ของหน้าหลังล็อกอิน มี header ด้านบน
 │   │   ├── layout.tsx
-│   │   └── page.tsx          # หน้า home (/)
+│   │   ├── page.tsx          # หน้า home (/)
+│   │   └── profile/page.tsx  # หน้าโปรไฟล์ (/profile)
 │   ├── layout.tsx
 │   └── globals.css           # theme tokens
 ├── components/
@@ -64,6 +65,8 @@ src/
 
 - `app/` มีแค่ routing ส่วน `page.tsx` ประกอบหน้าจาก component ของ `features/` ไม่ใส่ logic ของฟอร์มหรือการเรียก api ไว้ในนี้
 - โค้ดของฟีเจอร์ไหนอยู่ใน `features/<feature>/` ของฟีเจอร์นั้น ของที่ใช้ข้ามฟีเจอร์ค่อยย้ายไป `components/` หรือ `lib/`
+- ฟีเจอร์ตอนนี้มี `auth` (login, register, logout, session) และ `profile` (หน้าโปรไฟล์: `components/`, `format.ts` ฟังก์ชันจัดรูปแบบชื่อและวันที่)
+- หน้าที่ทำ UI ก่อนต่อ api ใช้ข้อมูลตัวอย่างจากไฟล์ `placeholder-*.ts` ที่ type ตรงกับ api เช่น `features/profile/placeholder-user.ts` component รับข้อมูลผ่าน props วันที่ต่อ api จะเปลี่ยนแค่ที่มาของข้อมูลใน `page.tsx` แล้วลบไฟล์ placeholder ทิ้ง
 - import ใช้ alias `@/` เสมอ เช่น `@/features/auth/...` ไม่ใช้ relative path ข้ามโฟลเดอร์
 
 ## การตั้งชื่อ
