@@ -56,8 +56,10 @@ src/
 │       ├── components/       # UI ของฟีเจอร์
 │       ├── schemas/          # zod schema      (*.schema.ts)
 │       ├── session.ts        # (auth เท่านั้น) เขียน cookie ของ token
+│       ├── refresh-session.ts # (auth เท่านั้น) ต่ออายุ token ให้ proxy
 │       └── types.ts          # type ของข้อมูลจาก api
-└── lib/                      # ของกลาง: api client, utils, ข้อความ error
+├── lib/                      # ของกลาง: api client, utils, ข้อความ error
+└── proxy.ts                  # ทำงานก่อนทุก request: ต่ออายุ token + route guard
 ```
 
 - `app/` มีแค่ routing ส่วน `page.tsx` ประกอบหน้าจาก component ของ `features/` ไม่ใส่ logic ของฟอร์มหรือการเรียก api ไว้ในนี้
@@ -185,16 +187,30 @@ export async function registerUser(body: RegisterUserBody): Promise<User> {
 ## Session (token)
 
 - token จาก `POST /auth/login` เก็บใน cookie ที่ Next server ตั้งให้ ผ่าน `setSession(tokens)` ใน `features/auth/session.ts` JavaScript ฝั่งเบราว์เซอร์อ่านไม่ได้
-- `features/auth/session.ts` มี `setSession(tokens)`, `getRefreshToken()` และ `clearSession()` (ลบ cookie ทั้งสองตัว)
-- เรียก `setSession` / `clearSession` ได้เฉพาะใน Server Action หรือ Route Handler เพราะตั้งหรือลบ cookie ระหว่าง render ไม่ได้
+- `features/auth/session.ts` มี `setSession(tokens)`, `getRefreshToken()`, `clearSession()` (ลบ cookie ทั้งสองตัว) และ `sessionCookies(tokens)` (ชื่อ ค่า และ option ของ cookie ทั้งสองตัว ให้ proxy ใช้ค่าเดียวกัน)
+- เรียก `setSession` / `clearSession` ได้เฉพาะใน Server Action หรือ Route Handler เพราะตั้งหรือลบ cookie ระหว่าง render ไม่ได้ ส่วน `proxy.ts` ตั้ง cookie ผ่าน `sessionCookies()` บน request และ response เอง
 
-| cookie          | ค่า             | `maxAge`                                        |
-| --------------- | -------------- | ----------------------------------------------- |
-| `access_token`  | `accessToken`  | `expiresIn` จาก api (ตอนนี้ 900 วินาที)             |
-| `refresh_token` | `refreshToken` | 15 วัน (ค่าคงที่ `REFRESH_TOKEN_MAX_AGE` ตรงกับ api) |
+| cookie          | ค่า             | `maxAge`                                                            |
+| --------------- | -------------- | ------------------------------------------------------------------- |
+| `access_token`  | `accessToken`  | `expiresIn` ลบ 30 วินาที (`ACCESS_TOKEN_EXPIRY_MARGIN`) ตอนนี้ 870 วินาที |
+| `refresh_token` | `refreshToken` | 15 วัน (ค่าคงที่ `REFRESH_TOKEN_MAX_AGE` ตรงกับ api)                     |
+
+- `access_token` หมดอายุก่อน token จริง 30 วินาที request ที่ยังมี cookie นี้จึงมีเวลาใช้ token อย่างน้อย 30 วินาที พอ cookie หายไป proxy จะต่ออายุให้
 
 - ทุก cookie เป็น `httpOnly`, `sameSite: "lax"`, `path: "/"` และ `secure` เฉพาะ production (dev เป็น http)
 - ถ้า api เปลี่ยนอายุ refresh token ต้องแก้ `REFRESH_TOKEN_MAX_AGE` ด้วย เพราะ api ไม่ได้ส่งค่านี้กลับมา
+
+### Proxy: ต่ออายุ token และ route guard
+
+`src/proxy.ts` ทำงานก่อนทุก request ของหน้า, prefetch และ Server Action (ยกเว้น `_next/static`, `_next/image` และไฟล์ที่มีนามสกุล)
+
+1. **ต่ออายุ token:** ถ้าไม่มี `access_token` แต่มี `refresh_token` จะเรียก `POST /auth/refresh` ผ่าน `refreshSession()` แล้วตั้ง cookie ชุดใหม่ทั้งบน request (หน้าที่กำลัง render เห็นทันที) และ response (ให้เบราว์เซอร์เก็บ)
+   - refresh token ใช้ไม่ได้แล้ว (`INVALID_REFRESH_TOKEN`) → ลบ cookie ทั้งสองตัว
+   - api ติดต่อไม่ได้ → ถือว่ายังไม่ล็อกอินใน request นี้ แต่เก็บ cookie ไว้ลองใหม่ request หน้า
+   - request ที่มาพร้อมกันด้วย refresh token ตัวเดียวกัน (เช่น หน้า + prefetch) ใช้ผลลัพธ์เดียวกัน 10 วินาที เพราะ refresh token ใช้ได้ครั้งเดียว ตัวที่แพ้จะได้ `401` แล้วหลุดจากระบบ ตัวนี้อยู่ใน memory จึงกันได้เฉพาะใน process เดียว ถ้ารันหลาย instance ยังมี grace period 10 วินาทีของ api ช่วยไม่ให้ session ถูกเพิกถอน
+2. **route guard:** `AUTH_PAGES` (`/login`, `/register`) สำหรับคนที่ยังไม่ล็อกอิน ถ้าล็อกอินแล้วจะถูกส่งไป `/` หน้าอื่นทุกหน้าต้องล็อกอิน ถ้ายังไม่ล็อกอินจะถูกส่งไป `/login`
+   - **หน้าใหม่ต้องล็อกอินโดยอัตโนมัติ** ถ้าจะทำหน้าที่ไม่ต้องล็อกอิน ต้องแก้ `proxy.ts`
+   - เป็นการเช็คแบบ optimistic ดูแค่ว่ามี cookie ไม่ได้ตรวจ token จริง ตัวที่ตรวจจริงคือ api ทุก request ที่ต้องใช้ access token
 
 ### Logout
 
