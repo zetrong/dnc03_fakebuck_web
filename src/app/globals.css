@@ -24,6 +24,7 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -64,6 +65,7 @@
   --accent: oklch(0.961 0 0); /* #F2F2F2 hover */
   --accent-foreground: oklch(0.115 0 0);
   --destructive: oklch(0.59 0.224 20.633); /* #E41E3F */
+  --success: oklch(0.687 0.204 140.732); /* #42B72A sign-up green */
   --border: oklch(0.857 0.006 264.529); /* #CED0D4 divider */
   --input: oklch(0.857 0.006 264.529);
   --ring: oklch(0.564 0.24 261.153); /* #0866FF */
@@ -99,6 +101,7 @@
   --accent: oklch(0.352 0.002 247.887); /* #3A3B3C hover */
   --accent-foreground: oklch(0.925 0.007 268.545);
   --destructive: oklch(0.646 0.212 16.505); /* #F3425F */
+  --success: oklch(0.687 0.204 140.732); /* #42B72A */
   --border: oklch(0.37 0.004 247.944); /* #3E4042 */
   --input: oklch(0.37 0.004 247.944);
   --ring: oklch(0.638 0.196 257.098); /* #2D88FF */
