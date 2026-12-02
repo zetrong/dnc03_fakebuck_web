@@ -14,3 +14,22 @@ export const api = axios.create({
   timeout: 10_000,
   headers: { "Content-Type": "application/json" },
 });
+
+// Response envelopes of the NestJS API.
+export interface ApiSuccess<T> {
+  data: T;
+}
+
+export interface ApiErrorDetail {
+  field: string;
+  code: string;
+  message: string;
+}
+
+export interface ApiErrorBody {
+  error: {
+    code: string;
+    message: string;
+    details?: ApiErrorDetail[];
+  };
+}
