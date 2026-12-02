@@ -129,21 +129,21 @@ Client component ──▶ Server Action ──▶ api layer ──▶ lib/api.t
 - ขึ้นต้นไฟล์ด้วย `"use server"` และ export ได้แค่ async function กับ type ส่วนค่าคงที่ที่ client ต้องใช้ด้วยให้ไว้ใน `lib/` เช่น `lib/error-messages.ts`
 - validate input ด้วย schema เดิมอีกรอบเสมอ เพราะใครก็ POST เข้า action ตรงๆ ได้
 - ส่งไป api เฉพาะ field ที่ api รับ เช่น ไม่ส่ง `confirmPassword`
-- คืนค่าเป็น discriminated union แทนการ throw
+- คืน error เป็นค่า (`{ ok: false, ... }`) แทนการ throw ถ้าสำเร็จแล้วไม่ต้องเปลี่ยนหน้า ให้คืน `{ ok: true }` แล้วใช้ type เป็น union
+- ถ้าสำเร็จแล้วต้องเปลี่ยนหน้า ให้ `redirect()` จาก action เลย แล้ว type ของผลลัพธ์มีแค่กรณี fail เช่น `registerAction` ที่ redirect ไป `/login`
 
 ```ts
-type RegisterResult =
-  | { ok: true }
-  | {
-      ok: false;
-      code: string;
-      fieldErrors?: RegisterFieldErrors;
-      formError?: string;
-    };
+// Only failures are returned: on success the action redirects to /login.
+type RegisterResult = {
+  ok: false;
+  code: string;
+  fieldErrors?: RegisterFieldErrors;
+  formError?: string;
+};
 ```
 
 - ข้อความใน `fieldErrors` / `formError` เป็นข้อความภาษาไทยที่พร้อมแสดงแล้ว ฟอร์มเอาไปแสดงอย่างเดียว ไม่ต้อง map เอง
-- (แผน) ถ้าจะ `redirect()` ให้เรียกนอก try/catch เพราะ `redirect()` ทำงานด้วยการ throw
+- เรียก `redirect()` นอก try/catch เสมอ เพราะ `redirect()` ทำงานด้วยการ throw ถ้าอยู่ใน try จะถูก catch กลืนไป
 
 ### API layer
 

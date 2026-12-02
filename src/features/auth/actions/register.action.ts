@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { registerUser } from "@/features/auth/api/auth.api";
 import { ApiError } from "@/lib/api";
@@ -15,16 +16,15 @@ import {
 // One message per field, keyed by the form's field names.
 export type RegisterFieldErrors = Partial<Record<keyof RegisterInput, string>>;
 
+// Only failures are returned: on success the action redirects to /login.
 // A failure carries fieldErrors (shown under inputs) or formError (shown
 // above the form), each already in the message the user should read.
-export type RegisterResult =
-  | { ok: true }
-  | {
-      ok: false;
-      code: string;
-      fieldErrors?: RegisterFieldErrors;
-      formError?: string;
-    };
+export type RegisterResult = {
+  ok: false;
+  code: string;
+  fieldErrors?: RegisterFieldErrors;
+  formError?: string;
+};
 
 const FORM_ERROR_MESSAGES: Record<string, string> = {
   NETWORK_ERROR: NETWORK_ERROR_MESSAGE,
@@ -68,7 +68,9 @@ export async function registerAction(
     return toRegisterError(e);
   }
 
-  return { ok: true };
+  // Outside the try: redirect() works by throwing, so a catch would swallow it.
+  // replace: Back from /login should not return to the submitted sign-up form.
+  redirect("/login", RedirectType.replace);
 }
 
 // Turns whatever registerUser threw into a RegisterResult (never throws).

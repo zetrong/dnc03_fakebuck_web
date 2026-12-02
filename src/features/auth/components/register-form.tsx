@@ -66,12 +66,6 @@ export function RegisterForm() {
         return;
       }
 
-      if (result.ok) {
-        // TODO: decide what happens after sign-up (redirect to /login?)
-        console.log(result);
-        return;
-      }
-
       if (result.fieldErrors) {
         for (const field of FIELDS) {
           const message = result.fieldErrors[field];
