@@ -12,10 +12,18 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { registerAction } from "@/features/auth/actions/register.action";
 import {
   registerSchema,
   type RegisterValues,
 } from "@/features/auth/schemas/register.schema";
+
+const FIELDS = ["email", "password", "confirmPassword"] as const;
+type FieldName = (typeof FIELDS)[number];
+
+function isFieldName(name: string): name is FieldName {
+  return (FIELDS as readonly string[]).includes(name);
+}
 
 export function RegisterForm() {
   const {
@@ -23,16 +31,33 @@ export function RegisterForm() {
     handleSubmit,
     getValues,
     trigger,
-    formState: { errors },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(registerSchema),
     mode: "onTouched",
     defaultValues: { email: "", password: "", confirmPassword: "" },
   });
 
-  function onSubmit(values: RegisterValues) {
-    // TODO: call POST /auth/register
-    console.log(values);
+  async function onSubmit(values: RegisterValues) {
+    const result = await registerAction(values);
+
+    if (result.ok) {
+      // TODO: decide what happens after sign-up (redirect to /login?)
+      console.log(result);
+      return;
+    }
+
+    if (result.code === "VALIDATION_ERROR" && result.details) {
+      for (const detail of result.details) {
+        if (isFieldName(detail.field)) {
+          setError(detail.field, { message: detail.message });
+        }
+      }
+      return;
+    }
+
+    setError("root", { message: "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง" });
   }
 
   return (
@@ -86,12 +111,15 @@ export function RegisterForm() {
           เมื่อคลิก &quot;สมัครใช้งาน&quot; แสดงว่าคุณยอมรับข้อกำหนดและนโยบายของเรา
         </FieldDescription>
 
+        <FieldError className="text-center">{errors.root?.message}</FieldError>
+
         <div className="flex flex-col items-center gap-4">
           <Button
             type="submit"
+            disabled={isSubmitting}
             className="h-10 w-48 bg-success text-lg font-bold text-white hover:bg-success/90"
           >
-            สมัครใช้งาน
+            {isSubmitting ? "กำลังสมัคร..." : "สมัครใช้งาน"}
           </Button>
           <Link href="/login" className="text-sm text-primary hover:underline">
             มีบัญชีอยู่แล้วใช่หรือไม่?
