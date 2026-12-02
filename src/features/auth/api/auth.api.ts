@@ -24,6 +24,18 @@ export async function loginUser(body: LoginUserBody): Promise<AuthTokens> {
   return res.data.data;
 }
 
+export interface RefreshTokensBody {
+  refreshToken: string;
+}
+
+// Spends the refresh token: on success it is revoked and a new pair comes back.
+export async function refreshTokens(
+  body: RefreshTokensBody,
+): Promise<AuthTokens> {
+  const res = await api.post<ApiSuccess<AuthTokens>>("/auth/refresh", body);
+  return res.data.data;
+}
+
 export interface LogoutUserBody {
   refreshToken: string;
 }
