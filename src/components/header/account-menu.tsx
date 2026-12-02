@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import {
   ChevronRightIcon,
   CircleHelpIcon,
@@ -20,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { logoutAction } from "@/features/auth/actions/logout.action";
 
 // One row of the menu: icon in a grey circle, label, and a chevron when the
 // row opens a sub-page on Facebook.
@@ -50,6 +52,27 @@ const ITEM = "gap-3 rounded-lg p-2 text-[15px] font-medium";
 // The avatar button at the far right of the header and its account menu,
 // laid out like Facebook's.
 export function AccountMenu() {
+  const [isLoggingOut, startLogout] = useTransition();
+
+  function handleLogout(event: Event) {
+    // Keep the menu open to show progress until /login has loaded.
+    event.preventDefault();
+    startLogout(async () => {
+      try {
+        // Only throws if the Next server itself can't be reached.
+        await logoutAction();
+      } catch (e) {
+        // Caught so it doesn't bubble to the error boundary. Still signed
+        // in, so the menu simply stays usable for another try.
+        console.error(e);
+        return;
+      }
+      // A full reload, not router.replace: drops every page Next keeps
+      // alive in the browser, so nothing of this session stays in memory.
+      window.location.replace("/login");
+    });
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -114,9 +137,15 @@ export function AccountMenu() {
         <DropdownMenuSeparator className="my-2" />
 
         <DropdownMenuGroup>
-          {/* Not wired yet: logoutAction comes in the next step. */}
-          <DropdownMenuItem className={ITEM}>
-            <MenuRow icon={LogOutIcon} label="ออกจากระบบ" />
+          <DropdownMenuItem
+            className={ITEM}
+            disabled={isLoggingOut}
+            onSelect={handleLogout}
+          >
+            <MenuRow
+              icon={LogOutIcon}
+              label={isLoggingOut ? "กำลังออกจากระบบ..." : "ออกจากระบบ"}
+            />
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

@@ -4,7 +4,8 @@ import type { AuthTokens } from "@/features/auth/types";
 
 // The api's tokens live in httpOnly cookies set by the Next server, so
 // browser JavaScript can never read them. Only Server Actions / Route
-// Handlers may call setSession (cookies can't be set while rendering).
+// Handlers may call setSession / clearSession (cookies can't be set or
+// deleted while rendering).
 
 export const ACCESS_TOKEN_COOKIE = "access_token";
 export const REFRESH_TOKEN_COOKIE = "refresh_token";
@@ -34,4 +35,15 @@ export async function setSession(tokens: AuthTokens): Promise<void> {
     ...baseCookie,
     maxAge: REFRESH_TOKEN_MAX_AGE,
   });
+}
+
+export async function getRefreshToken(): Promise<string | undefined> {
+  const cookieStore = await cookies();
+  return cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
+}
+
+export async function clearSession(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(ACCESS_TOKEN_COOKIE);
+  cookieStore.delete(REFRESH_TOKEN_COOKIE);
 }

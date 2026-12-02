@@ -23,3 +23,12 @@ export async function loginUser(body: LoginUserBody): Promise<AuthTokens> {
   const res = await api.post<ApiSuccess<AuthTokens>>("/auth/login", body);
   return res.data.data;
 }
+
+export interface LogoutUserBody {
+  refreshToken: string;
+}
+
+// 204 with no body, even when the token is already unusable.
+export async function logoutUser(body: LogoutUserBody): Promise<void> {
+  await api.post("/auth/logout", body);
+}
