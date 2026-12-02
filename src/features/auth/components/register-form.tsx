@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -21,37 +22,41 @@ import {
 const FIELDS = ["email", "password", "confirmPassword"] as const;
 
 export function RegisterForm() {
+  const [isPending, startTransition] = useTransition();
   const {
     register,
     handleSubmit,
     getValues,
     trigger,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm({
     resolver: zodResolver(registerSchema),
     mode: "onTouched",
     defaultValues: { email: "", password: "", confirmPassword: "" },
   });
 
-  async function onSubmit(values: RegisterValues) {
-    const result = await registerAction(values);
+  function onSubmit(values: RegisterValues) {
+    // isPending stays true until the whole async callback finishes.
+    startTransition(async () => {
+      const result = await registerAction(values);
 
-    if (result.ok) {
-      // TODO: decide what happens after sign-up (redirect to /login?)
-      console.log(result);
-      return;
-    }
-
-    if (result.fieldErrors) {
-      for (const field of FIELDS) {
-        const message = result.fieldErrors[field];
-        if (message) setError(field, { message });
+      if (result.ok) {
+        // TODO: decide what happens after sign-up (redirect to /login?)
+        console.log(result);
+        return;
       }
-      return;
-    }
 
-    setError("root", { message: "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง" });
+      if (result.fieldErrors) {
+        for (const field of FIELDS) {
+          const message = result.fieldErrors[field];
+          if (message) setError(field, { message });
+        }
+        return;
+      }
+
+      setError("root", { message: "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง" });
+    });
   }
 
   return (
@@ -110,10 +115,10 @@ export function RegisterForm() {
         <div className="flex flex-col items-center gap-4">
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isPending}
             className="h-10 w-48 bg-success text-lg font-bold text-white hover:bg-success/90"
           >
-            {isSubmitting ? "กำลังสมัคร..." : "สมัครใช้งาน"}
+            {isPending ? "กำลังสมัคร..." : "สมัครใช้งาน"}
           </Button>
           <Link href="/login" className="text-sm text-primary hover:underline">
             มีบัญชีอยู่แล้วใช่หรือไม่?
