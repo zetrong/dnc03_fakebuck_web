@@ -1,9 +1,8 @@
 "use server";
 
-import { isAxiosError } from "axios";
 import { z } from "zod";
 import { registerUser } from "@/features/auth/api/auth.api";
-import type { ApiErrorBody } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import {
   registerSchema,
   type RegisterInput,
@@ -50,47 +49,38 @@ export async function registerAction(
 
 // Turns whatever registerUser threw into a RegisterResult (never throws).
 function toRegisterError(e: unknown): RegisterResult {
-  if (!isAxiosError<ApiErrorBody>(e)) {
+  if (!(e instanceof ApiError)) {
     console.error("registerAction: unexpected error", e);
     return { ok: false, code: "UNKNOWN_ERROR" };
   }
 
-  // No response: api is down, unreachable, or timed out.
-  if (!e.response) {
-    return { ok: false, code: "NETWORK_ERROR" };
+  if (e.code === "INVALID_RESPONSE") {
+    // Usually a wrong API_URL or a proxy page; worth seeing in server logs.
+    console.error("registerAction:", e.message);
   }
 
-  const error = e.response.data?.error;
-  if (!error) {
-    console.error(
-      "registerAction: response without error envelope",
-      e.response.status,
-    );
-    return { ok: false, code: "UNKNOWN_ERROR" };
-  }
-
-  if (error.code === "EMAIL_ALREADY_REGISTERED") {
+  if (e.code === "EMAIL_ALREADY_REGISTERED") {
     return {
       ok: false,
-      code: error.code,
+      code: e.code,
       fieldErrors: { email: "อีเมลนี้มีบัญชีอยู่แล้ว" },
     };
   }
 
-  if (error.code === "VALIDATION_ERROR") {
+  if (e.code === "VALIDATION_ERROR") {
     // Only reachable if this schema and the api's rules drift apart,
     // so the api's (English) message is shown as-is.
     const fieldErrors: RegisterFieldErrors = {};
-    for (const detail of error.details ?? []) {
+    for (const detail of e.details) {
       if (detail.field === "email" || detail.field === "password") {
         fieldErrors[detail.field] ??= detail.message;
       }
     }
     // Without a known field the form would show nothing, so fall through to root.
     if (Object.keys(fieldErrors).length > 0) {
-      return { ok: false, code: error.code, fieldErrors };
+      return { ok: false, code: e.code, fieldErrors };
     }
   }
 
-  return { ok: false, code: error.code };
+  return { ok: false, code: e.code };
 }
