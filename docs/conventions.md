@@ -1,0 +1,186 @@
+# Frontend conventions
+
+ข้อตกลงในการเขียนโค้ดฝั่ง `web/` (Next.js) สรุปจากโค้ดที่มีอยู่ตอนนี้ ใช้ฟีเจอร์ `auth` (หน้าสมัครสมาชิก) เป็นตัวอย่างอ้างอิง ถ้าจะทำต่างจากนี้ให้ตกลงกันก่อนแล้วแก้เอกสารนี้ด้วย
+
+## Stack
+
+| เรื่อง             | ใช้อะไร                                                      |
+| ---------------- | ----------------------------------------------------------- |
+| Framework        | Next.js 16 (App Router, `src/`), React 19, TypeScript       |
+| Styling          | Tailwind CSS 4 + shadcn/ui (base radix, style `radix-nova`) |
+| Icons            | `lucide-react` (ใช้ชื่อที่ลงท้ายด้วย `Icon` เช่น `CircleAlertIcon`) |
+| Form             | `react-hook-form` + `zod` 4 + `@hookform/resolvers`         |
+| HTTP (ฝั่ง server) | `axios`                                                     |
+| Package manager  | **pnpm** เท่านั้น ห้ามใช้ npm                                    |
+| Font             | IBM Plex Sans Thai ผ่าน `next/font` (`--font-sans`)          |
+
+Next 16 มี breaking changes เยอะ ก่อนเขียนโค้ดที่เกี่ยวกับ Next ให้อ่าน guide ใน `node_modules/next/dist/docs/` ก่อน (ดู `AGENTS.md`)
+
+## คำสั่งที่ใช้บ่อย
+
+```bash
+pnpm dev                              # dev server ที่ :3000
+pnpm format                           # prettier ทั้งโปรเจกต์
+pnpm lint                             # eslint
+pnpm exec tsc --noEmit                # type-check
+pnpm add <pkg>                        # เพิ่ม dependency
+pnpm dlx shadcn@latest add <name>     # เพิ่ม shadcn component
+```
+
+- shadcn CLI เขียนไฟล์แบบไม่มี semicolon ให้รัน `pnpm format` ทุกครั้งหลัง `shadcn add`
+- ถ้าเผลอรัน `shadcn init` ซ้ำ มันจะเปลี่ยน font เป็น Geist ต้องแก้กลับเป็น IBM Plex Sans Thai
+- อย่ารัน `next dev` ตัวที่สองในโฟลเดอร์เดียวกัน Next 16 จะไม่ยอม
+
+## โครงสร้างโฟลเดอร์
+
+```
+src/
+├── app/                      # routing เท่านั้น: layout, page, metadata
+│   ├── (auth)/               # route group ของหน้า auth ใช้ layout ร่วมกัน
+│   │   ├── layout.tsx
+│   │   └── register/page.tsx
+│   ├── layout.tsx
+│   └── globals.css           # theme tokens
+├── components/
+│   ├── ui/                   # ไฟล์จาก shadcn CLI ห้ามแก้มือ
+│   └── logo.tsx              # component กลางที่ใช้ข้ามฟีเจอร์
+├── features/
+│   └── <feature>/
+│       ├── actions/          # Server Actions  (*.action.ts)
+│       ├── api/              # เรียก api       (*.api.ts)
+│       ├── components/       # UI ของฟีเจอร์
+│       ├── schemas/          # zod schema      (*.schema.ts)
+│       └── types.ts          # type ของข้อมูลจาก api
+└── lib/                      # ของกลาง: api client, utils, ข้อความ error
+```
+
+- `app/` มีแค่ routing ส่วน `page.tsx` ประกอบหน้าจาก component ของ `features/` ไม่ใส่ logic ของฟอร์มหรือการเรียก api ไว้ในนี้
+- โค้ดของฟีเจอร์ไหนอยู่ใน `features/<feature>/` ของฟีเจอร์นั้น ของที่ใช้ข้ามฟีเจอร์ค่อยย้ายไป `components/` หรือ `lib/`
+- import ใช้ alias `@/` เสมอ เช่น `@/features/auth/...` ไม่ใช้ relative path ข้ามโฟลเดอร์
+
+## การตั้งชื่อ
+
+| อะไร            | รูปแบบ                                 | ตัวอย่าง                                                    |
+| --------------- | ------------------------------------- | --------------------------------------------------------- |
+| ไฟล์             | kebab-case                            | `register-form.tsx`                                       |
+| ไฟล์ตามหน้าที่      | `<name>.<role>.ts`                    | `register.action.ts`, `auth.api.ts`, `register.schema.ts` |
+| Component       | PascalCase, named export              | `export function RegisterForm()`                          |
+| Page / Layout   | default export (Next บังคับ)            | `export default function RegisterPage()`                  |
+| Server Action   | `<verb>Action`                        | `registerAction`                                          |
+| ฟังก์ชันเรียก api   | ชื่อตามสิ่งที่ทำ ไม่ซ้ำกับชื่อใน react-hook-form | `registerUser` (ไม่ใช่ `register`)                          |
+| Zod schema      | `<name>Schema`                        | `registerSchema`                                          |
+| Type จาก schema | `<Name>Input` / `<Name>Values`        | `z.input` / `z.output` ของ schema                         |
+| ผลลัพธ์ของ action | `<Name>Result`                        | `RegisterResult`                                          |
+
+## UI และ styling
+
+- **`components/ui/` ห้ามแก้มือ** ถ้าต้องการหน้าตาต่างไปให้ส่ง `className` ตรงที่ใช้ เช่น `<Button className="bg-success ...">`
+- สีใช้ token ใน `globals.css` (เป็น oklch และมี hex เขียนเป็น comment) ไม่ hardcode สี ถ้าต้องการสีใหม่ให้เพิ่ม token เช่น `--success` (#42B72A) แล้วใช้ผ่าน `bg-success`
+- รวม class ด้วย `cn()` จาก `@/lib/utils`
+- ข้อความที่ผู้ใช้เห็นเป็นภาษาไทย ส่วน comment ในโค้ดและ commit message เป็นภาษาอังกฤษ
+- ใน JSX ใช้ `&quot;` แทน `"` (eslint บังคับ)
+
+## ฟอร์ม
+
+ใช้ฟอร์มสมัครสมาชิก (`features/auth/components/register-form.tsx`) เป็นแบบ
+
+- **โครง:** ใช้ shadcn `FieldGroup` / `Field` / `FieldLabel` / `FieldError` ไม่ประกอบ `Label` กับ `div` เอง
+- **validation:** ใช้ `zodResolver(schema)` กับ `mode: "onTouched"` และใส่ `defaultValues` ให้ครบทุกช่อง
+- **schema:** กฎต้องตรงกับ api (ใส่ comment อ้างเอกสาร api ไว้) ข้อความ error เป็นภาษาไทย
+- **ช่องที่ invalid:** ใส่ทั้ง `data-invalid` ที่ `Field` และ `aria-invalid` ที่ `Input`
+
+```tsx
+<Field data-invalid={!!errors.email}>
+  <FieldLabel htmlFor="email">อีเมล</FieldLabel>
+  <Input id="email" aria-invalid={!!errors.email} {...register("email")} />
+  <FieldError>{errors.email?.message}</FieldError>
+</Field>
+```
+
+- **pending state:** ใช้ `useTransition` ไม่ใช้ `isSubmitting` ของ react-hook-form
+  - `onSubmit` เป็นฟังก์ชันธรรมดา (ไม่ async) แล้วเรียก action ใน `startTransition(async () => ...)`
+  - ปุ่มใช้ `disabled={isPending}`
+  - เพราะ `onSubmit` จบทันที ค่า `isSubmitting` และ `isSubmitSuccessful` ของ react-hook-form จึงใช้ไม่ได้
+- **error ที่ได้จาก action:**
+  - `fieldErrors` → `setError(field, ...)` แสดงใต้ช่องนั้น
+  - `formError` → `setError("root", ...)` แสดงเป็น `<Alert variant="destructive">` บนสุดของฟอร์ม
+- **action throw:** ครอบ `await action()` ด้วย try/catch ใน transition เสมอ action ออกแบบไว้ไม่ให้ throw แต่ request ไปหา Next server ยังล้มได้ (server ล่ม, เน็ตหลุด) ถ้าไม่ catch error จะเด้งไป error boundary
+  - `TypeError` → `NETWORK_ERROR_MESSAGE`
+  - error อื่น → `DEFAULT_ERROR_MESSAGE`
+
+## การเรียก api
+
+เบราว์เซอร์ไม่คุยกับ api ตรงๆ ทุก request ผ่าน Next server
+
+```
+Client component ──▶ Server Action ──▶ api layer ──▶ lib/api.ts (axios) ──▶ NestJS api
+ (register-form)    (register.action)  (auth.api)
+```
+
+| ชั้น               | ไฟล์                   | ทำอะไร                                                          | ไม่ทำอะไร                          |
+| ---------------- | --------------------- | --------------------------------------------------------------- | --------------------------------- |
+| Client component | `components/*.tsx`    | เรียก action, แสดงผลและ error                                    | ไม่รู้จัก axios หรือ api               |
+| Server Action    | `actions/*.action.ts` | validate ด้วย schema ซ้ำ, เรียก api layer, แปลง error เป็น `Result` | **ห้าม throw**                     |
+| API layer        | `api/*.api.ts`        | HTTP อย่างเดียว คืน `res.data.data`                                | ไม่ try/catch ปล่อย `ApiError` ขึ้นไป |
+| API client       | `lib/api.ts`          | axios instance, envelope types, `ApiError` + interceptor        | ไม่มี logic ของฟีเจอร์                |
+
+### Server Action
+
+- ขึ้นต้นไฟล์ด้วย `"use server"` และ export ได้แค่ async function กับ type ส่วนค่าคงที่ที่ client ต้องใช้ด้วยให้ไว้ใน `lib/` เช่น `lib/error-messages.ts`
+- validate input ด้วย schema เดิมอีกรอบเสมอ เพราะใครก็ POST เข้า action ตรงๆ ได้
+- ส่งไป api เฉพาะ field ที่ api รับ เช่น ไม่ส่ง `confirmPassword`
+- คืนค่าเป็น discriminated union แทนการ throw
+
+```ts
+type RegisterResult =
+  | { ok: true }
+  | {
+      ok: false;
+      code: string;
+      fieldErrors?: RegisterFieldErrors;
+      formError?: string;
+    };
+```
+
+- ข้อความใน `fieldErrors` / `formError` เป็นข้อความภาษาไทยที่พร้อมแสดงแล้ว ฟอร์มเอาไปแสดงอย่างเดียว ไม่ต้อง map เอง
+- (แผน) ถ้าจะ `redirect()` ให้เรียกนอก try/catch เพราะ `redirect()` ทำงานด้วยการ throw
+
+### API layer
+
+- ขึ้นต้นด้วย `import "server-only"`
+- ระบุ type ของ response ด้วย `ApiSuccess<T>` แล้วคืน `res.data.data` (แกะ `{ data }` ออก)
+- type ของข้อมูลจาก api อยู่ใน `features/<feature>/types.ts` วันที่เก็บเป็น ISO string ไม่แปลงเป็น `Date`
+
+```ts
+export async function registerUser(body: RegisterUserBody): Promise<User> {
+  const res = await api.post<ApiSuccess<User>>("/auth/register", body);
+  return res.data.data;
+}
+```
+
+### Error
+
+- interceptor ใน `lib/api.ts` แปลงทุก error เป็น `ApiError { status, code, message, details }` คนเรียกเช็คด้วย `e instanceof ApiError` และไม่ import axios
+- `code` เป็นค่าจาก api ตามเอกสาร `api/docs/api/**` หรือ code ที่ฝั่ง web ตั้งเอง
+
+| `code`             | เกิดเมื่อ                                                             | `status`   |
+| ------------------ | ------------------------------------------------------------------ | ---------- |
+| `NETWORK_ERROR`    | ไม่ได้ response (api ล่ม, ติดต่อไม่ได้, timeout 10 วินาที)                  | `null`     |
+| `INVALID_RESPONSE` | ได้ response แต่ไม่มี `{ error }` envelope ส่วนใหญ่เกิดจากตั้ง `API_URL` ผิด | status จริง |
+
+- เขียนเงื่อนไขจาก `code` เท่านั้น ห้ามใช้ `message` เพราะ api เปลี่ยน message ได้
+- ข้อความ error กลางอยู่ใน `lib/error-messages.ts` (`NETWORK_ERROR_MESSAGE`, `DEFAULT_ERROR_MESSAGE`) ไม่เขียนข้อความเดิมซ้ำหลายที่
+- `console.error` เฉพาะกรณีที่ไม่ควรเกิด (error ที่ไม่ใช่ `ApiError`, `INVALID_RESPONSE`) เพื่อให้เห็นใน log ฝั่ง server
+
+## Environment variables
+
+- อยู่ใน `.env` (gitignored) และต้องเพิ่มใน `.env.example` ที่ commit ด้วยทุกครั้ง พร้อม comment อธิบาย
+- ค่าที่ใช้ฝั่ง server เท่านั้นห้ามขึ้นต้นด้วย `NEXT_PUBLIC_` เช่น `API_URL`
+- ถ้าค่าที่จำเป็นไม่ได้ตั้งไว้ให้ throw ตั้งแต่ตอนโหลด module (ดู `lib/api.ts`)
+
+## Git
+
+- Commit message ใช้ [Conventional Commits](https://www.conventionalcommits.org/) ภาษาอังกฤษ เช่น `feat: ...`, `refactor: ...`, `chore: ...`, `style: ...`
+- งานที่ไม่เกี่ยวกันแยก commit เช่น `chore: add shadcn alert component` แยกจาก feature ที่ใช้มัน
+- `git add` ทีละไฟล์ ห้าม `git add -A`
+- ก่อน commit ต้องผ่าน `pnpm exec tsc --noEmit`, `pnpm lint` และ `pnpm format`
