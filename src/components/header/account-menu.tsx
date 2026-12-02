@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import Link from "next/link";
 import {
   ChevronRightIcon,
   CircleHelpIcon,
@@ -94,16 +95,25 @@ export function AccountMenu() {
         // 360px like Facebook, but never wider than a phone screen.
         className="w-90 max-w-[calc(100vw-1rem)] rounded-xl p-4"
       >
-        {/* Profile card. Shows the real name once the header loads the
-            signed-in user from GET /auth/me. */}
+        {/* Profile card, both rows lead to /profile. Shows the real name
+            once the header loads the signed-in user from GET /auth/me. */}
         <DropdownMenuGroup className="mb-4 rounded-lg p-1 shadow-md ring-1 ring-foreground/5">
-          <DropdownMenuItem className={ITEM}>
-            <Avatar className="size-9">
-              <AvatarFallback>
-                <UserIcon />
-              </AvatarFallback>
-            </Avatar>
-            <span className="text-[17px] font-semibold">โปรไฟล์ของคุณ</span>
+          <DropdownMenuItem asChild className={ITEM}>
+            <Link href="/profile">
+              <Avatar className="size-9">
+                <AvatarFallback>
+                  <UserIcon />
+                </AvatarFallback>
+              </Avatar>
+              <span className="text-[17px] font-semibold">โปรไฟล์ของคุณ</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator className="mx-2 my-1" />
+          <DropdownMenuItem
+            asChild
+            className="justify-center rounded-lg p-2 text-[15px] font-semibold text-primary focus:text-primary"
+          >
+            <Link href="/profile">ดูโปรไฟล์ทั้งหมด</Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
 
