@@ -1,0 +1,5 @@
+# generated / vendored files
+package-lock.json
+skills-lock.json
+.claude/
+AGENTS.md
