@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Thai } from "next/font/google";
 import "./globals.css";
+import { cn } from "@/lib/utils";
 
 const ibmPlexSansThai = IBM_Plex_Sans_Thai({
   weight: ["400", "500", "600", "700"],
   subsets: ["thai", "latin"],
   display: "swap",
-  variable: "--font-ibm-plex-sans-thai",
+  variable: "--font-sans",
 });
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={ibmPlexSansThai.variable}>
+    <html lang="en" className={cn("font-sans", ibmPlexSansThai.variable)}>
       <body>{children}</body>
     </html>
   );
