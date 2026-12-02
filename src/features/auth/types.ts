@@ -10,3 +10,12 @@ export interface User {
   createdAt: string;
   updatedAt: string;
 }
+
+// Token pair as returned by the api (POST /auth/login → data).
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: "Bearer";
+  // Access token lifetime in seconds, counted from when it was received.
+  expiresIn: number;
+}
