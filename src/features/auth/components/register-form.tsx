@@ -1,48 +1,85 @@
+"use client";
+
 import Link from "next/link";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Field,
   FieldDescription,
+  FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  registerSchema,
+  type RegisterValues,
+} from "@/features/auth/schemas/register.schema";
 
 export function RegisterForm() {
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    trigger,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    mode: "onTouched",
+    defaultValues: { email: "", password: "", confirmPassword: "" },
+  });
+
+  function onSubmit(values: RegisterValues) {
+    // TODO: call POST /auth/register
+    console.log(values);
+  }
+
   return (
-    <form>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup className="gap-4">
-        <Field>
+        <Field data-invalid={!!errors.email}>
           <FieldLabel htmlFor="email">อีเมล</FieldLabel>
           <Input
             id="email"
-            name="email"
             type="email"
             autoComplete="email"
+            aria-invalid={!!errors.email}
             className="h-11 text-base"
+            {...register("email")}
           />
+          <FieldError>{errors.email?.message}</FieldError>
         </Field>
 
-        <Field>
+        <Field data-invalid={!!errors.password}>
           <FieldLabel htmlFor="password">รหัสผ่านใหม่</FieldLabel>
           <Input
             id="password"
-            name="password"
             type="password"
             autoComplete="new-password"
+            aria-invalid={!!errors.password}
             className="h-11 text-base"
+            {...register("password", {
+              // Re-check "passwords match" when the password changes after confirm was filled.
+              onChange: () => {
+                if (getValues("confirmPassword")) trigger("confirmPassword");
+              },
+            })}
           />
+          <FieldError>{errors.password?.message}</FieldError>
         </Field>
 
-        <Field>
+        <Field data-invalid={!!errors.confirmPassword}>
           <FieldLabel htmlFor="confirmPassword">ยืนยันรหัสผ่าน</FieldLabel>
           <Input
             id="confirmPassword"
-            name="confirmPassword"
             type="password"
             autoComplete="new-password"
+            aria-invalid={!!errors.confirmPassword}
             className="h-11 text-base"
+            {...register("confirmPassword")}
           />
+          <FieldError>{errors.confirmPassword?.message}</FieldError>
         </Field>
 
         <FieldDescription className="text-xs">
