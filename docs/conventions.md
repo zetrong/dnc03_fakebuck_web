@@ -183,7 +183,8 @@ export async function registerUser(body: RegisterUserBody): Promise<User> {
 ## Session (token)
 
 - token จาก `POST /auth/login` เก็บใน cookie ที่ Next server ตั้งให้ ผ่าน `setSession(tokens)` ใน `features/auth/session.ts` JavaScript ฝั่งเบราว์เซอร์อ่านไม่ได้
-- เรียก `setSession` ได้เฉพาะใน Server Action หรือ Route Handler เพราะตั้ง cookie ระหว่าง render ไม่ได้
+- `features/auth/session.ts` มี `setSession(tokens)`, `getRefreshToken()` และ `clearSession()` (ลบ cookie ทั้งสองตัว)
+- เรียก `setSession` / `clearSession` ได้เฉพาะใน Server Action หรือ Route Handler เพราะตั้งหรือลบ cookie ระหว่าง render ไม่ได้
 
 | cookie          | ค่า             | `maxAge`                                        |
 | --------------- | -------------- | ----------------------------------------------- |
@@ -192,6 +193,12 @@ export async function registerUser(body: RegisterUserBody): Promise<User> {
 
 - ทุก cookie เป็น `httpOnly`, `sameSite: "lax"`, `path: "/"` และ `secure` เฉพาะ production (dev เป็น http)
 - ถ้า api เปลี่ยนอายุ refresh token ต้องแก้ `REFRESH_TOKEN_MAX_AGE` ด้วย เพราะ api ไม่ได้ส่งค่านี้กลับมา
+
+### Logout
+
+- `logoutAction` เรียก `POST /auth/logout` แล้ว `clearSession()` เสมอ แม้ api จะล้ม ผู้ใช้ต้องหลุดจากระบบในเครื่องนี้ทุกครั้ง
+- `logoutAction` **ไม่ `redirect()`** ฝั่ง client เป็นคนเปลี่ยนหน้าด้วย `window.location.replace("/login")` ซึ่งโหลดหน้าใหม่ทั้งหน้า
+- เหตุผล: โปรเจกต์เปิด `cacheComponents` Next จึงเก็บหน้าที่เคยเปิดไว้ใน `<Activity>` ที่ซ่อนอยู่ (สูงสุด 3 route) ทั้ง state และ DOM ถ้าเปลี่ยนหน้าแบบ client-side ข้อมูลของ session เดิมจะยังค้างในเบราว์เซอร์ (ดู `node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md` หัวข้อ State and authentication)
 
 ## Environment variables
 
