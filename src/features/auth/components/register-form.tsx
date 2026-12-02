@@ -1,7 +1,8 @@
 "use client";
 
-import { useTransition } from "react";
+import { useLayoutEffect, useTransition } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CircleAlertIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -38,12 +39,19 @@ export function RegisterForm() {
     getValues,
     trigger,
     setError,
+    reset,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(registerSchema),
     mode: "onTouched",
     defaultValues: { email: "", password: "", confirmPassword: "" },
   });
+
+  // With cacheComponents, Next hides this page in an <Activity> instead of
+  // unmounting it when the user navigates away (e.g. after signing up).
+  // The cleanup runs on hide: clear the fields, so the passwords don't
+  // linger in the hidden DOM, and any stale error.
+  useLayoutEffect(() => () => reset(), [reset]);
 
   function onSubmit(values: RegisterValues) {
     // isPending stays true until the whole async callback finishes.
@@ -52,7 +60,11 @@ export function RegisterForm() {
       try {
         result = await registerAction(values);
       } catch (e) {
-        // registerAction never throws, so this is the request to the Next
+        // On success registerAction redirects, which reaches us as a thrown
+        // NEXT_REDIRECT: hand it back to Next instead of treating it as a
+        // failure.
+        unstable_rethrow(e);
+        // Otherwise registerAction never throws, so this is the request to the Next
         // server itself failing (server down, offline, ...). Catch it here so
         // it shows in the form instead of bubbling to the error boundary.
         console.error(e);
