@@ -1,5 +1,5 @@
 # generated / vendored files
-package-lock.json
+pnpm-lock.yaml
 skills-lock.json
 .claude/
 AGENTS.md
