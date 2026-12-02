@@ -4,6 +4,10 @@ import { z } from "zod";
 import { registerUser } from "@/features/auth/api/auth.api";
 import { ApiError } from "@/lib/api";
 import {
+  DEFAULT_ERROR_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+} from "@/lib/error-messages";
+import {
   registerSchema,
   type RegisterInput,
 } from "@/features/auth/schemas/register.schema";
@@ -11,8 +15,28 @@ import {
 // One message per field, keyed by the form's field names.
 export type RegisterFieldErrors = Partial<Record<keyof RegisterInput, string>>;
 
+// A failure carries fieldErrors (shown under inputs) or formError (shown
+// above the form), each already in the message the user should read.
 export type RegisterResult =
-  { ok: true } | { ok: false; code: string; fieldErrors?: RegisterFieldErrors };
+  | { ok: true }
+  | {
+      ok: false;
+      code: string;
+      fieldErrors?: RegisterFieldErrors;
+      formError?: string;
+    };
+
+const FORM_ERROR_MESSAGES: Record<string, string> = {
+  NETWORK_ERROR: NETWORK_ERROR_MESSAGE,
+};
+
+function formError(code: string): RegisterResult {
+  return {
+    ok: false,
+    code,
+    formError: FORM_ERROR_MESSAGES[code] ?? DEFAULT_ERROR_MESSAGE,
+  };
+}
 
 export async function registerAction(
   input: RegisterInput,
@@ -51,7 +75,7 @@ export async function registerAction(
 function toRegisterError(e: unknown): RegisterResult {
   if (!(e instanceof ApiError)) {
     console.error("registerAction: unexpected error", e);
-    return { ok: false, code: "UNKNOWN_ERROR" };
+    return formError("UNKNOWN_ERROR");
   }
 
   if (e.code === "INVALID_RESPONSE") {
@@ -76,11 +100,11 @@ function toRegisterError(e: unknown): RegisterResult {
         fieldErrors[detail.field] ??= detail.message;
       }
     }
-    // Without a known field the form would show nothing, so fall through to root.
+    // Without a known field the form would show nothing, so fall through to formError.
     if (Object.keys(fieldErrors).length > 0) {
       return { ok: false, code: e.code, fieldErrors };
     }
   }
 
-  return { ok: false, code: e.code };
+  return formError(e.code);
 }

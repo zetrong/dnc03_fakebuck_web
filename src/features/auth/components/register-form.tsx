@@ -3,7 +3,9 @@
 import { useTransition } from "react";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CircleAlertIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -13,11 +15,18 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { registerAction } from "@/features/auth/actions/register.action";
+import {
+  registerAction,
+  type RegisterResult,
+} from "@/features/auth/actions/register.action";
 import {
   registerSchema,
   type RegisterValues,
 } from "@/features/auth/schemas/register.schema";
+import {
+  DEFAULT_ERROR_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+} from "@/lib/error-messages";
 
 const FIELDS = ["email", "password", "confirmPassword"] as const;
 
@@ -39,7 +48,23 @@ export function RegisterForm() {
   function onSubmit(values: RegisterValues) {
     // isPending stays true until the whole async callback finishes.
     startTransition(async () => {
-      const result = await registerAction(values);
+      let result: RegisterResult;
+      try {
+        result = await registerAction(values);
+      } catch (e) {
+        // registerAction never throws, so this is the request to the Next
+        // server itself failing (server down, offline, ...). Catch it here so
+        // it shows in the form instead of bubbling to the error boundary.
+        console.error(e);
+        setError("root", {
+          // fetch rejects with TypeError when the request never got a response.
+          message:
+            e instanceof TypeError
+              ? NETWORK_ERROR_MESSAGE
+              : DEFAULT_ERROR_MESSAGE,
+        });
+        return;
+      }
 
       if (result.ok) {
         // TODO: decide what happens after sign-up (redirect to /login?)
@@ -55,13 +80,25 @@ export function RegisterForm() {
         return;
       }
 
-      setError("root", { message: "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง" });
+      setError("root", {
+        message: result.formError ?? DEFAULT_ERROR_MESSAGE,
+      });
     });
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup className="gap-4">
+        {errors.root?.message && (
+          <Alert
+            variant="destructive"
+            className="border-destructive/50 bg-destructive/5"
+          >
+            <CircleAlertIcon />
+            <AlertDescription>{errors.root.message}</AlertDescription>
+          </Alert>
+        )}
+
         <Field data-invalid={!!errors.email}>
           <FieldLabel htmlFor="email">อีเมล</FieldLabel>
           <Input
@@ -109,8 +146,6 @@ export function RegisterForm() {
         <FieldDescription className="text-xs">
           เมื่อคลิก &quot;สมัครใช้งาน&quot; แสดงว่าคุณยอมรับข้อกำหนดและนโยบายของเรา
         </FieldDescription>
-
-        <FieldError className="text-center">{errors.root?.message}</FieldError>
 
         <div className="flex flex-col items-center gap-4">
           <Button
