@@ -1,13 +1,9 @@
 import { z } from "zod";
+import { emailSchema } from "@/features/auth/schemas/email.schema";
 
 // Rules mirror POST /auth/register (api/docs/api/auth/register.md).
 const registerFields = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, "กรุณากรอกอีเมล")
-    .max(254, "อีเมลต้องยาวไม่เกิน 254 ตัวอักษร")
-    .pipe(z.email("รูปแบบอีเมลไม่ถูกต้อง")),
+  email: emailSchema,
   password: z
     .string()
     .min(1, "กรุณากรอกรหัสผ่าน")
