@@ -5,10 +5,9 @@ import type { User } from "@/features/auth/types";
 import { displayNameOf } from "@/features/profile/format";
 
 type ProfileHeaderProps = {
-  user: Pick<
-    User,
-    "displayName" | "email" | "profileImageUrl" | "coverImageUrl"
-  >;
+  // email is only known on the signed-in user's own profile.
+  user: Pick<User, "displayName" | "profileImageUrl" | "coverImageUrl"> &
+    Partial<Pick<User, "email">>;
 };
 
 // Top of the profile page, like Facebook's: cover photo, the profile

@@ -1,8 +1,13 @@
 import type { User } from "@/features/auth/types";
 
-/** The name to show: displayName, or the part of the email before "@". */
-export function displayNameOf(user: Pick<User, "displayName" | "email">) {
-  return user.displayName ?? user.email.split("@")[0];
+/**
+ * The name to show: displayName, else the part of the email before "@".
+ * Other users' profiles carry no email, so those fall back to a generic name.
+ */
+export function displayNameOf(
+  user: Pick<User, "displayName"> & Partial<Pick<User, "email">>,
+) {
+  return user.displayName ?? user.email?.split("@")[0] ?? "ผู้ใช้ fakebuck";
 }
 
 // Thai month names with Gregorian years ("ธ.ค. 2026"); plain "th-TH"

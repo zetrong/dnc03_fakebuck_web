@@ -62,6 +62,13 @@ export async function setSession(tokens: AuthTokens): Promise<void> {
   }
 }
 
+// For api calls made while rendering. proxy.ts has already refreshed it
+// when it was missing, so it is only absent when the session is gone.
+export async function getAccessToken(): Promise<string | undefined> {
+  const cookieStore = await cookies();
+  return cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
+}
+
 export async function getRefreshToken(): Promise<string | undefined> {
   const cookieStore = await cookies();
   return cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
