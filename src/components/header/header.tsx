@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   BellIcon,
@@ -6,6 +7,7 @@ import {
   SearchIcon,
 } from "lucide-react";
 import { AccountMenu } from "@/components/header/account-menu";
+import { CurrentAccountMenu } from "@/components/header/current-account-menu";
 import { HeaderNav } from "@/components/header/header-nav";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -73,7 +75,11 @@ export function Header() {
         >
           <BellIcon />
         </Button>
-        <AccountMenu />
+        {/* The user comes from the session cookie (request data), so it
+            streams in; until then the menu has no profile card. */}
+        <Suspense fallback={<AccountMenu user={null} />}>
+          <CurrentAccountMenu />
+        </Suspense>
       </div>
     </header>
   );

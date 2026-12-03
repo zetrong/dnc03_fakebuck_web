@@ -36,6 +36,15 @@ export async function refreshTokens(
   return res.data.data;
 }
 
+// The signed-in user. Rejects with INVALID_ACCESS_TOKEN (401) when the
+// token is missing, expired or its user no longer exists.
+export async function getMe(accessToken: string): Promise<User> {
+  const res = await api.get<ApiSuccess<User>>("/auth/me", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  return res.data.data;
+}
+
 export interface LogoutUserBody {
   refreshToken: string;
 }

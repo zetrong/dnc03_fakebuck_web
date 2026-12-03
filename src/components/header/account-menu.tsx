@@ -12,7 +12,7 @@ import {
   UserIcon,
   type LucideIcon,
 } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,6 +23,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { logoutAction } from "@/features/auth/actions/logout.action";
+import type { User } from "@/features/auth/types";
+import { displayNameOf } from "@/features/profile/format";
 
 // One row of the menu: icon in a grey circle, label, and a chevron when the
 // row opens a sub-page on Facebook.
@@ -50,9 +52,35 @@ function MenuRow({
 
 const ITEM = "gap-3 rounded-lg p-2 text-[15px] font-medium";
 
+export type AccountMenuUser = Pick<
+  User,
+  "id" | "email" | "displayName" | "profileImageUrl"
+>;
+
+// The signed-in user's picture, or a person icon when there is none.
+function UserAvatar({
+  user,
+  className,
+}: {
+  user: AccountMenuUser | null;
+  className: string;
+}) {
+  return (
+    <Avatar className={className}>
+      {user?.profileImageUrl && (
+        <AvatarImage src={user.profileImageUrl} alt={displayNameOf(user)} />
+      )}
+      <AvatarFallback>
+        <UserIcon />
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
 // The avatar button at the far right of the header and its account menu,
-// laid out like Facebook's.
-export function AccountMenu() {
+// laid out like Facebook's. user is null while it loads or when it could
+// not be loaded: the menu then has no profile card, but logout still works.
+export function AccountMenu({ user }: { user: AccountMenuUser | null }) {
   const [isLoggingOut, startLogout] = useTransition();
 
   function handleLogout(event: Event) {
@@ -82,11 +110,7 @@ export function AccountMenu() {
           aria-label="บัญชีของคุณ"
           className="size-10 rounded-full p-0"
         >
-          <Avatar className="size-10">
-            <AvatarFallback>
-              <UserIcon />
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar user={user} className="size-10" />
         </Button>
       </DropdownMenuTrigger>
 
@@ -95,27 +119,26 @@ export function AccountMenu() {
         // 360px like Facebook, but never wider than a phone screen.
         className="w-90 max-w-[calc(100vw-1rem)] rounded-xl p-4"
       >
-        {/* Profile card, both rows lead to /profile. Shows the real name
-            once the header loads the signed-in user from GET /auth/me. */}
-        <DropdownMenuGroup className="mb-4 rounded-lg p-1 shadow-md ring-1 ring-foreground/5">
-          <DropdownMenuItem asChild className={ITEM}>
-            <Link href="/profile">
-              <Avatar className="size-9">
-                <AvatarFallback>
-                  <UserIcon />
-                </AvatarFallback>
-              </Avatar>
-              <span className="text-[17px] font-semibold">โปรไฟล์ของคุณ</span>
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator className="mx-2 my-1" />
-          <DropdownMenuItem
-            asChild
-            className="justify-center rounded-lg p-2 text-[15px] font-semibold text-primary focus:text-primary"
-          >
-            <Link href="/profile">ดูโปรไฟล์ทั้งหมด</Link>
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
+        {/* Profile card: both rows lead to the user's own profile. */}
+        {user && (
+          <DropdownMenuGroup className="mb-4 rounded-lg p-1 shadow-md ring-1 ring-foreground/5">
+            <DropdownMenuItem asChild className={ITEM}>
+              <Link href={`/profile/${user.id}`}>
+                <UserAvatar user={user} className="size-9" />
+                <span className="text-[17px] font-semibold">
+                  {displayNameOf(user)}
+                </span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="mx-2 my-1" />
+            <DropdownMenuItem
+              asChild
+              className="justify-center rounded-lg p-2 text-[15px] font-semibold text-primary focus:text-primary"
+            >
+              <Link href={`/profile/${user.id}`}>ดูโปรไฟล์ทั้งหมด</Link>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        )}
 
         <DropdownMenuGroup>
           <DropdownMenuItem className={ITEM}>
