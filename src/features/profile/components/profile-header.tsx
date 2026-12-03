@@ -1,15 +1,21 @@
 import { UserIcon } from "lucide-react";
+import { Suspense } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import type { User } from "@/features/auth/types";
+import {
+  FriendshipActions,
+  FriendshipActionsSkeleton,
+} from "@/features/friend/components/friendship-actions";
 import { ProfileImageUploadButton } from "@/features/profile/components/profile-image-upload-button";
 import { displayNameOf } from "@/features/profile/format";
 
 type ProfileHeaderProps = {
   // email is only known on the signed-in user's own profile.
-  user: Pick<User, "displayName" | "profileImageUrl" | "coverImageUrl"> &
+  user: Pick<User, "id" | "displayName" | "profileImageUrl" | "coverImageUrl"> &
     Partial<Pick<User, "email">>;
-  // The viewer is this profile's owner: show the image upload buttons.
+  // The viewer is this profile's owner: show the image upload buttons,
+  // otherwise the friend buttons.
   isOwner: boolean;
 };
 
@@ -64,6 +70,21 @@ export function ProfileHeader({ user, isOwner }: ProfileHeaderProps) {
           <h1 className="text-center text-[32px] leading-tight font-bold sm:mb-4 sm:text-left">
             {name}
           </h1>
+          {/* Loads the friendship status on its own, so the rest of the
+              profile doesn't wait for it. */}
+          {!isOwner && (
+            <Suspense
+              fallback={
+                <FriendshipActionsSkeleton className="sm:mb-4 md:ml-auto" />
+              }
+            >
+              <FriendshipActions
+                userId={user.id}
+                name={name}
+                className="sm:mb-4 md:ml-auto"
+              />
+            </Suspense>
+          )}
         </div>
 
         <div className="px-4 sm:px-8">
