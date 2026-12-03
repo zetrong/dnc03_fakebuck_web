@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/features/auth/current-user";
 import { getAccessToken } from "@/features/auth/session";
 import { getUserById } from "@/features/profile/api/profile.api";
 import { ProfileHeader } from "@/features/profile/components/profile-header";
@@ -30,9 +31,14 @@ export async function UserProfile({ userId }: { userId: string }) {
     throw e;
   }
 
+  // Shares the header's GET /auth/me (cache() per request). Compared with
+  // the id the api returned, not the URL's, which may differ in case.
+  const currentUser = await getCurrentUser();
+  const isOwner = currentUser.id === user.id;
+
   return (
     <>
-      <ProfileHeader user={user} />
+      <ProfileHeader user={user} isOwner={isOwner} />
       <div className="mx-auto max-w-[1100px] p-4">
         <div className="w-full lg:max-w-[360px]">
           <ProfileIntro user={user} />

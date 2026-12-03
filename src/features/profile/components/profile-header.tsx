@@ -2,17 +2,20 @@ import { UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import type { User } from "@/features/auth/types";
+import { ProfileImageUploadButton } from "@/features/profile/components/profile-image-upload-button";
 import { displayNameOf } from "@/features/profile/format";
 
 type ProfileHeaderProps = {
   // email is only known on the signed-in user's own profile.
   user: Pick<User, "displayName" | "profileImageUrl" | "coverImageUrl"> &
     Partial<Pick<User, "email">>;
+  // The viewer is this profile's owner: show the image upload buttons.
+  isOwner: boolean;
 };
 
 // Top of the profile page, like Facebook's: cover photo, the profile
 // picture overlapping its bottom edge, and the name beside it.
-export function ProfileHeader({ user }: ProfileHeaderProps) {
+export function ProfileHeader({ user, isOwner }: ProfileHeaderProps) {
   const name = displayNameOf(user);
 
   return (
@@ -32,14 +35,22 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
 
         <div className="flex flex-col items-center gap-3 px-4 pb-4 sm:flex-row sm:items-end sm:gap-4 sm:px-8">
           {/* Pulled up over the cover by half its height. */}
-          <Avatar className="-mt-[84px] size-[168px] shrink-0 ring-4 ring-card">
-            {user.profileImageUrl && (
-              <AvatarImage src={user.profileImageUrl} alt={name} />
+          <div className="relative -mt-[84px] shrink-0">
+            <Avatar className="size-[168px] ring-4 ring-card">
+              {user.profileImageUrl && (
+                <AvatarImage src={user.profileImageUrl} alt={name} />
+              )}
+              <AvatarFallback>
+                <UserIcon className="size-20" />
+              </AvatarFallback>
+            </Avatar>
+            {isOwner && (
+              <ProfileImageUploadButton
+                kind="profile"
+                className="absolute right-2 bottom-2"
+              />
             )}
-            <AvatarFallback>
-              <UserIcon className="size-20" />
-            </AvatarFallback>
-          </Avatar>
+          </div>
           <h1 className="text-center text-[32px] leading-tight font-bold sm:mb-4 sm:text-left">
             {name}
           </h1>
