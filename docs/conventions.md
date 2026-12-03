@@ -71,7 +71,7 @@ src/
 
 - `app/` มีแค่ routing ส่วน `page.tsx` ประกอบหน้าจาก component ของ `features/` ไม่ใส่ logic ของฟอร์มหรือการเรียก api ไว้ในนี้
 - โค้ดของฟีเจอร์ไหนอยู่ใน `features/<feature>/` ของฟีเจอร์นั้น ของที่ใช้ข้ามฟีเจอร์ค่อยย้ายไป `components/` หรือ `lib/`
-- ฟีเจอร์ตอนนี้มี `auth` (login, register, logout, session) และ `profile` (หน้าโปรไฟล์: `api/profile.api.ts` เรียก `GET /users/:id` และอัปโหลดรูป `PUT /users/me/{profile,cover}-image`, `actions/upload-image.action.ts`, `schemas/upload-image.schema.ts`, `components/`, `types.ts` มี `PublicUser`, `format.ts` ฟังก์ชันจัดรูปแบบชื่อและวันที่)
+- ฟีเจอร์ตอนนี้มี `auth` (login, register, logout, session) และ `profile` (หน้าโปรไฟล์: `api/profile.api.ts` เรียก `GET /users/:id` และอัปโหลดรูป `PUT /users/me/{profile,cover}-image`, `actions/upload-image.action.ts`, `schemas/upload-image.schema.ts`, `components/`, `types.ts` มี `PublicUser`, `format.ts` ฟังก์ชันจัดรูปแบบชื่อและวันที่) และ `friend` (เพื่อน: `api/friend.api.ts` เรียก `/friends/...`, `actions/` 5 action ที่ใช้ `runFriendAction` ร่วมกัน, `schemas/friend-user-id.schema.ts`, `types.ts`)
 - งานที่ทำหลายขั้นมี plan อยู่ใน `docs/plans/` เช่น `docs/plans/profile-images.md`
 - หน้าที่ทำ UI ก่อนต่อ api ใช้ข้อมูลตัวอย่างจากไฟล์ `features/<feature>/placeholder-*.ts` ที่ type ตรงกับ api (หน้าโปรไฟล์เคยใช้ `placeholder-user.ts`) component รับข้อมูลผ่าน props วันที่ต่อ api จะเปลี่ยนแค่ที่มาของข้อมูล แล้วลบไฟล์ placeholder ทิ้ง
 - import ใช้ alias `@/` เสมอ เช่น `@/features/auth/...` ไม่ใช้ relative path ข้ามโฟลเดอร์
@@ -183,6 +183,14 @@ type RegisterResult = {
 - ขนาด body ของ Server Action ตั้งไว้ที่ `experimental.serverActions.bodySizeLimit: "6mb"` ใน `next.config.ts` (รูปไม่เกิน 5 MB + overhead ของ multipart) ถ้าจะรับไฟล์ใหญ่กว่านี้ต้องแก้ค่านี้ ส่วน proxy buffer body ได้ 10 MB (`proxyClientMaxBodySize`)
 - ห้าม log `ApiError` ทั้งก้อน เพราะ `cause` มี request รวมไฟล์อยู่ ให้ log แค่ `status` กับ `code`
 
+#### Action ที่ไม่มี field (ปุ่ม)
+
+ตัวอย่างคือ action ของเพื่อนใน `features/friend/actions/` ที่ใช้กับปุ่ม ไม่ใช่ฟอร์ม
+
+- ผลลัพธ์ไม่มี `fieldErrors`: `{ ok: true } | { ok: false; code: string; formError: string }` แสดง `formError` เป็น toast (ดู [Toast](#toast))
+- action หลายตัวที่ทำงานเหมือนกันใช้ helper ร่วมกันในไฟล์ `import "server-only"` (ไม่ใช่ `"use server"` เพราะไม่ใช่ action) เช่น `runFriendAction(actionName, input, call)` ใน `actions/friend-action-result.ts` ที่ validate, อ่าน token, เรียก api และแปลง error ไฟล์ `*.action.ts` จึงเหลือบรรทัดเดียว client component import จากไฟล์ helper ได้แค่ `import type`
+- **api ตอบ `INVALID_ACCESS_TOKEN` ทั้งที่มี cookie:** เรียก `clearAccessToken()` (ลบแค่ access cookie) แล้วตอบ `formError` "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่" ฝั่ง client `router.refresh()` ต่อ proxy จะต่ออายุด้วย refresh token ให้เอง ถ้า refresh token ใช้ไม่ได้ก็ส่งไป `/login` ไม่มี token เลยตั้งแต่ต้นตอบ `formError` เดียวกัน
+
 ### API layer
 
 - ขึ้นต้นด้วย `import "server-only"`
@@ -232,8 +240,8 @@ page.tsx ──▶ <Suspense> ──▶ UserProfile (async) ──▶ getAccessT
 ## Session (token)
 
 - token จาก `POST /auth/login` เก็บใน cookie ที่ Next server ตั้งให้ ผ่าน `setSession(tokens)` ใน `features/auth/session.ts` JavaScript ฝั่งเบราว์เซอร์อ่านไม่ได้
-- `features/auth/session.ts` มี `setSession(tokens)`, `getAccessToken()` (ใช้ตอน render ส่งให้ api ที่ต้องล็อกอิน), `getRefreshToken()`, `clearSession()` (ลบ cookie ทั้งสองตัว) และ `sessionCookies(tokens)` (ชื่อ ค่า และ option ของ cookie ทั้งสองตัว ให้ proxy ใช้ค่าเดียวกัน)
-- เรียก `setSession` / `clearSession` ได้เฉพาะใน Server Action หรือ Route Handler เพราะตั้งหรือลบ cookie ระหว่าง render ไม่ได้ ส่วน `proxy.ts` ตั้ง cookie ผ่าน `sessionCookies()` บน request และ response เอง
+- `features/auth/session.ts` มี `setSession(tokens)`, `getAccessToken()` (ใช้ตอน render ส่งให้ api ที่ต้องล็อกอิน), `getRefreshToken()`, `clearAccessToken()` (ลบแค่ access cookie ให้ proxy ต่ออายุใหม่ ใช้เมื่อ api ปฏิเสธ access token ใน Server Action), `clearSession()` (ลบ cookie ทั้งสองตัว) และ `sessionCookies(tokens)` (ชื่อ ค่า และ option ของ cookie ทั้งสองตัว ให้ proxy ใช้ค่าเดียวกัน)
+- เรียก `setSession` / `clearAccessToken` / `clearSession` ได้เฉพาะใน Server Action หรือ Route Handler เพราะตั้งหรือลบ cookie ระหว่าง render ไม่ได้ ส่วน `proxy.ts` ตั้ง cookie ผ่าน `sessionCookies()` บน request และ response เอง
 
 | cookie          | ค่า             | `maxAge`                                                            |
 | --------------- | -------------- | ------------------------------------------------------------------- |
