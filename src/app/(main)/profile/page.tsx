@@ -1,24 +1,16 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import { ProfileHeader } from "@/features/profile/components/profile-header";
-import { ProfileIntro } from "@/features/profile/components/profile-intro";
-import { PLACEHOLDER_USER } from "@/features/profile/placeholder-user";
+import { RedirectToOwnProfile } from "@/features/profile/components/redirect-to-own-profile";
 
 export const metadata: Metadata = {
   title: "โปรไฟล์",
 };
 
+// Shortcut to the signed-in user's own profile at /profile/[userId].
 export default function ProfilePage() {
-  // Placeholder until the page loads the signed-in user from GET /auth/me.
-  const user = PLACEHOLDER_USER;
-
   return (
-    <>
-      <ProfileHeader user={user} />
-      <div className="mx-auto max-w-[1100px] p-4">
-        <div className="w-full lg:max-w-[360px]">
-          <ProfileIntro user={user} />
-        </div>
-      </div>
-    </>
+    <Suspense>
+      <RedirectToOwnProfile />
+    </Suspense>
   );
 }
