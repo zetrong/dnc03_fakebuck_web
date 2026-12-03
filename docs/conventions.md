@@ -44,8 +44,8 @@ src/
 │   │   ├── layout.tsx
 │   │   ├── page.tsx          # หน้า home (/)
 │   │   └── profile/
-│   │       ├── page.tsx      # หน้าโปรไฟล์ของตัวเอง (/profile)
-│   │       └── [userId]/     # หน้าโปรไฟล์ของคนอื่น (/profile/:userId)
+│   │       ├── page.tsx      # /profile → redirect ไปโปรไฟล์ของตัวเอง
+│   │       └── [userId]/     # หน้าโปรไฟล์ของทุกคน รวมถึงตัวเอง (/profile/:userId)
 │   │           ├── page.tsx
 │   │           └── not-found.tsx
 │   ├── layout.tsx
@@ -61,6 +61,7 @@ src/
 │       ├── components/       # UI ของฟีเจอร์
 │       ├── schemas/          # zod schema      (*.schema.ts)
 │       ├── session.ts        # (auth เท่านั้น) เขียน cookie ของ token
+│       ├── current-user.ts   # (auth เท่านั้น) getCurrentUser() ผู้ใช้ที่ล็อกอินอยู่
 │       ├── refresh-session.ts # (auth เท่านั้น) ต่ออายุ token ให้ proxy
 │       └── types.ts          # type ของข้อมูลจาก api
 ├── lib/                      # ของกลาง: api client, utils, ข้อความ error
@@ -70,7 +71,7 @@ src/
 - `app/` มีแค่ routing ส่วน `page.tsx` ประกอบหน้าจาก component ของ `features/` ไม่ใส่ logic ของฟอร์มหรือการเรียก api ไว้ในนี้
 - โค้ดของฟีเจอร์ไหนอยู่ใน `features/<feature>/` ของฟีเจอร์นั้น ของที่ใช้ข้ามฟีเจอร์ค่อยย้ายไป `components/` หรือ `lib/`
 - ฟีเจอร์ตอนนี้มี `auth` (login, register, logout, session) และ `profile` (หน้าโปรไฟล์: `api/profile.api.ts` เรียก `GET /users/:id`, `components/`, `types.ts` มี `PublicUser`, `format.ts` ฟังก์ชันจัดรูปแบบชื่อและวันที่)
-- หน้าที่ทำ UI ก่อนต่อ api ใช้ข้อมูลตัวอย่างจากไฟล์ `placeholder-*.ts` ที่ type ตรงกับ api เช่น `features/profile/placeholder-user.ts` component รับข้อมูลผ่าน props วันที่ต่อ api จะเปลี่ยนแค่ที่มาของข้อมูลใน `page.tsx` แล้วลบไฟล์ placeholder ทิ้ง
+- หน้าที่ทำ UI ก่อนต่อ api ใช้ข้อมูลตัวอย่างจากไฟล์ `features/<feature>/placeholder-*.ts` ที่ type ตรงกับ api (หน้าโปรไฟล์เคยใช้ `placeholder-user.ts`) component รับข้อมูลผ่าน props วันที่ต่อ api จะเปลี่ยนแค่ที่มาของข้อมูล แล้วลบไฟล์ placeholder ทิ้ง
 - import ใช้ alias `@/` เสมอ เช่น `@/features/auth/...` ไม่ใช้ relative path ข้ามโฟลเดอร์
 
 ## การตั้งชื่อ
@@ -189,6 +190,9 @@ page.tsx ──▶ <Suspense> ──▶ UserProfile (async) ──▶ getAccessT
 - **access token:** อ่านด้วย `getAccessToken()` จาก `features/auth/session.ts` แล้วส่งให้ api layer เป็น argument ส่วน api layer ใส่ header `Authorization: Bearer` เอง และไม่อ่าน cookie proxy ต่ออายุ token ให้ก่อนแล้ว ถ้ายังไม่มี token แปลว่า session หลุด ให้ `redirect("/login")`
 - **id จาก URL:** ใส่ใน path ของ api ด้วย `encodeURIComponent` เสมอ กันไม่ให้ไปเรียก path อื่นของ api
 - **error:** ถ้าได้ code ที่แปลว่าไม่มีข้อมูลนั้น (`USER_NOT_FOUND`, และ `VALIDATION_ERROR` กรณี id ไม่ใช่ UUID) ให้เรียก `notFound()` แล้วแสดง `not-found.tsx` ที่อยู่ใน segment เดียวกัน error อื่น throw ต่อให้ error boundary
+- **ผู้ใช้ที่ล็อกอินอยู่:** เรียก `getCurrentUser()` จาก `features/auth/current-user.ts` (`GET /auth/me`) ครอบด้วย React `cache()` เรียกกี่ที่ก็ยิง api ครั้งเดียวต่อ request ตัวอย่างคือ `components/header/current-account-menu.tsx` ที่ส่งเฉพาะ field ที่เมนูใช้ไปให้ client component
+- **ส่วนที่อยู่ทุกหน้า (header):** ถ้าโหลดข้อมูลไม่ได้ อย่าให้ทั้งหน้าพัง ให้ catch แล้วแสดงแบบไม่มีข้อมูล เช่นเมนูบัญชีที่ไม่มีการ์ดโปรไฟล์แต่ยัง logout ได้ (เรียก `unstable_rethrow(e)` ก่อนเสมอ เพราะ `getCurrentUser` อาจ `redirect()`)
+- **redirect ที่ต้องอ่าน cookie:** ต้องอยู่ใน `<Suspense>` เหมือนกัน และเพราะ stream เริ่มไปแล้ว `redirect()` จะกลายเป็น redirect ฝั่ง client (ได้ `200` ไม่ใช่ `307`) เช่น `/profile` ที่ `RedirectToOwnProfile` ส่งไป `/profile/<id ของตัวเอง>`
 - `not-found.tsx` ถูกส่งไปกับทุกหน้าใน segment อยู่แล้ว ถ้าทดสอบด้วย curl อย่าดูแค่ข้อความในหน้า ให้ดู `<meta name="robots" content="noindex">` ซึ่ง Next ใส่ให้เฉพาะตอนเรียก `notFound()` จริง
 
 ### Error
