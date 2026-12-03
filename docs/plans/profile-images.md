@@ -1,6 +1,6 @@
 # Plan: อัปโหลดรูปโปรไฟล์และรูปหน้าปก (ฝั่ง Web)
 
-> **สถานะ:** กำลัง implement (ขั้น 7–9 เสร็จ ต่อไปขั้น 10)
+> **สถานะ:** ขั้น 7–10 เสร็จ เหลือขั้น 11 (ทางเลือก)
 >
 > ฝั่ง API เสร็จแล้ว (ขั้น 1–6) ดูเอกสารใน repo api ที่ `docs/api/users/update-profile-image.md` และ `docs/api/users/update-cover-image.md`
 
@@ -107,7 +107,7 @@ z.object({
 - [x] **7. API function + schema + `uploadImageAction` + `bodySizeLimit`** ยังไม่มี UI ตรวจด้วย tsc, lint, build (ทดสอบ schema และ `putForm` กับ api จริงด้วย node script แล้ว)
 - [x] **8. shadcn `sonner` + `spinner` + `<Toaster />`**
 - [x] **9. `isOwner` + ปุ่มกล้องบนรูปโปรไฟล์** ผู้ใช้ทดสอบ end-to-end ในเบราว์เซอร์ avatar ใน header ต้องเปลี่ยนด้วย
-- [ ] **10. ปุ่มรูปหน้าปก** ใช้ component เดิมกับ `kind="cover"`
+- [x] **10. ปุ่มรูปหน้าปก** ใช้ component เดิมกับ `kind="cover"`
 - [ ] **11. (ทางเลือก)** ย่อขนาดรูปที่โหลด: ใส่ transformation ใน URL ของ Cloudinary (เช่น `c_fill,w_336,h_336`) หรือเปลี่ยนไปใช้ `next/image` พร้อม `images.remotePatterns` ของ `res.cloudinary.com` (ตอนนี้ cover เป็น CSS background และ avatar เป็น `<img>` ของ Radix)
 
 ## การทดสอบ
