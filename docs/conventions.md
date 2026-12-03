@@ -43,7 +43,11 @@ src/
 │   ├── (main)/               # route group ของหน้าหลังล็อกอิน มี header ด้านบน
 │   │   ├── layout.tsx
 │   │   ├── page.tsx          # หน้า home (/)
-│   │   └── profile/page.tsx  # หน้าโปรไฟล์ (/profile)
+│   │   └── profile/
+│   │       ├── page.tsx      # หน้าโปรไฟล์ของตัวเอง (/profile)
+│   │       └── [userId]/     # หน้าโปรไฟล์ของคนอื่น (/profile/:userId)
+│   │           ├── page.tsx
+│   │           └── not-found.tsx
 │   ├── layout.tsx
 │   └── globals.css           # theme tokens
 ├── components/
@@ -65,7 +69,7 @@ src/
 
 - `app/` มีแค่ routing ส่วน `page.tsx` ประกอบหน้าจาก component ของ `features/` ไม่ใส่ logic ของฟอร์มหรือการเรียก api ไว้ในนี้
 - โค้ดของฟีเจอร์ไหนอยู่ใน `features/<feature>/` ของฟีเจอร์นั้น ของที่ใช้ข้ามฟีเจอร์ค่อยย้ายไป `components/` หรือ `lib/`
-- ฟีเจอร์ตอนนี้มี `auth` (login, register, logout, session) และ `profile` (หน้าโปรไฟล์: `components/`, `format.ts` ฟังก์ชันจัดรูปแบบชื่อและวันที่)
+- ฟีเจอร์ตอนนี้มี `auth` (login, register, logout, session) และ `profile` (หน้าโปรไฟล์: `api/profile.api.ts` เรียก `GET /users/:id`, `components/`, `types.ts` มี `PublicUser`, `format.ts` ฟังก์ชันจัดรูปแบบชื่อและวันที่)
 - หน้าที่ทำ UI ก่อนต่อ api ใช้ข้อมูลตัวอย่างจากไฟล์ `placeholder-*.ts` ที่ type ตรงกับ api เช่น `features/profile/placeholder-user.ts` component รับข้อมูลผ่าน props วันที่ต่อ api จะเปลี่ยนแค่ที่มาของข้อมูลใน `page.tsx` แล้วลบไฟล์ placeholder ทิ้ง
 - import ใช้ alias `@/` เสมอ เช่น `@/features/auth/...` ไม่ใช้ relative path ข้ามโฟลเดอร์
 
@@ -173,6 +177,20 @@ export async function registerUser(body: RegisterUserBody): Promise<User> {
 }
 ```
 
+### โหลดข้อมูลตอน render (Server Component)
+
+หน้าที่แค่แสดงข้อมูล ไม่ต้องผ่าน Server Action ให้ async Server Component ใน `features/<feature>/components/` เรียก api layer เอง ตัวอย่างคือ `UserProfile` ของหน้า `/profile/[userId]`
+
+```
+page.tsx ──▶ <Suspense> ──▶ UserProfile (async) ──▶ getAccessToken() + profile.api ──▶ NestJS api
+```
+
+- **ต้องอยู่ใน `<Suspense>`:** โปรเจกต์เปิด `cacheComponents` การอ่าน `params` และ cookie เป็นข้อมูลตอน request ถ้าอยู่นอก Suspense จะ error ใน `page.tsx` ให้ส่งค่าเข้า component ด้วย `params.then(({ userId }) => <UserProfile userId={userId} />)` ภายใน `<Suspense>` (ดู `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/dynamic-routes.md`)
+- **access token:** อ่านด้วย `getAccessToken()` จาก `features/auth/session.ts` แล้วส่งให้ api layer เป็น argument ส่วน api layer ใส่ header `Authorization: Bearer` เอง และไม่อ่าน cookie proxy ต่ออายุ token ให้ก่อนแล้ว ถ้ายังไม่มี token แปลว่า session หลุด ให้ `redirect("/login")`
+- **id จาก URL:** ใส่ใน path ของ api ด้วย `encodeURIComponent` เสมอ กันไม่ให้ไปเรียก path อื่นของ api
+- **error:** ถ้าได้ code ที่แปลว่าไม่มีข้อมูลนั้น (`USER_NOT_FOUND`, และ `VALIDATION_ERROR` กรณี id ไม่ใช่ UUID) ให้เรียก `notFound()` แล้วแสดง `not-found.tsx` ที่อยู่ใน segment เดียวกัน error อื่น throw ต่อให้ error boundary
+- `not-found.tsx` ถูกส่งไปกับทุกหน้าใน segment อยู่แล้ว ถ้าทดสอบด้วย curl อย่าดูแค่ข้อความในหน้า ให้ดู `<meta name="robots" content="noindex">` ซึ่ง Next ใส่ให้เฉพาะตอนเรียก `notFound()` จริง
+
 ### Error
 
 - interceptor ใน `lib/api.ts` แปลงทุก error เป็น `ApiError { status, code, message, details }` คนเรียกเช็คด้วย `e instanceof ApiError` และไม่ import axios
@@ -190,7 +208,7 @@ export async function registerUser(body: RegisterUserBody): Promise<User> {
 ## Session (token)
 
 - token จาก `POST /auth/login` เก็บใน cookie ที่ Next server ตั้งให้ ผ่าน `setSession(tokens)` ใน `features/auth/session.ts` JavaScript ฝั่งเบราว์เซอร์อ่านไม่ได้
-- `features/auth/session.ts` มี `setSession(tokens)`, `getRefreshToken()`, `clearSession()` (ลบ cookie ทั้งสองตัว) และ `sessionCookies(tokens)` (ชื่อ ค่า และ option ของ cookie ทั้งสองตัว ให้ proxy ใช้ค่าเดียวกัน)
+- `features/auth/session.ts` มี `setSession(tokens)`, `getAccessToken()` (ใช้ตอน render ส่งให้ api ที่ต้องล็อกอิน), `getRefreshToken()`, `clearSession()` (ลบ cookie ทั้งสองตัว) และ `sessionCookies(tokens)` (ชื่อ ค่า และ option ของ cookie ทั้งสองตัว ให้ proxy ใช้ค่าเดียวกัน)
 - เรียก `setSession` / `clearSession` ได้เฉพาะใน Server Action หรือ Route Handler เพราะตั้งหรือลบ cookie ระหว่าง render ไม่ได้ ส่วน `proxy.ts` ตั้ง cookie ผ่าน `sessionCookies()` บน request และ response เอง
 
 | cookie          | ค่า             | `maxAge`                                                            |
