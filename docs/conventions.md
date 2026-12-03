@@ -42,6 +42,7 @@ src/
 │   │   └── register/page.tsx
 │   ├── (main)/               # route group ของหน้าหลังล็อกอิน มี header ด้านบน
 │   │   ├── layout.tsx
+│   │   ├── error.tsx         # error ที่ไม่คาดคิดของทุกหน้าใน (main) แสดงใต้ header
 │   │   ├── page.tsx          # หน้า home (/)
 │   │   └── profile/
 │   │       ├── page.tsx      # /profile → redirect ไปโปรไฟล์ของตัวเอง
@@ -189,7 +190,8 @@ page.tsx ──▶ <Suspense> ──▶ UserProfile (async) ──▶ getAccessT
 - **ต้องอยู่ใน `<Suspense>`:** โปรเจกต์เปิด `cacheComponents` การอ่าน `params` และ cookie เป็นข้อมูลตอน request ถ้าอยู่นอก Suspense จะ error ใน `page.tsx` ให้ส่งค่าเข้า component ด้วย `params.then(({ userId }) => <UserProfile userId={userId} />)` ภายใน `<Suspense>` (ดู `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/dynamic-routes.md`)
 - **access token:** อ่านด้วย `getAccessToken()` จาก `features/auth/session.ts` แล้วส่งให้ api layer เป็น argument ส่วน api layer ใส่ header `Authorization: Bearer` เอง และไม่อ่าน cookie proxy ต่ออายุ token ให้ก่อนแล้ว ถ้ายังไม่มี token แปลว่า session หลุด ให้ `redirect("/login")`
 - **id จาก URL:** ใส่ใน path ของ api ด้วย `encodeURIComponent` เสมอ กันไม่ให้ไปเรียก path อื่นของ api
-- **error:** ถ้าได้ code ที่แปลว่าไม่มีข้อมูลนั้น (`USER_NOT_FOUND`, และ `VALIDATION_ERROR` กรณี id ไม่ใช่ UUID) ให้เรียก `notFound()` แล้วแสดง `not-found.tsx` ที่อยู่ใน segment เดียวกัน error อื่น throw ต่อให้ error boundary
+- **error:** ถ้าได้ code ที่แปลว่าไม่มีข้อมูลนั้น (`USER_NOT_FOUND`, และ `VALIDATION_ERROR` กรณี id ไม่ใช่ UUID) ให้เรียก `notFound()` แล้วแสดง `not-found.tsx` ที่อยู่ใน segment เดียวกัน error อื่น throw ต่อให้ `app/(main)/error.tsx` แสดง "เกิดข้อผิดพลาด" พร้อมปุ่ม "ลองใหม่" (`retry()` ดึงข้อมูลใหม่) header ยังใช้ได้ตามปกติ
+- **loading:** `<Suspense>` ใส่ `fallback` เป็น skeleton ที่ขนาดเท่าของจริง (`components/ui/skeleton.tsx`) หน้าจะไม่กระตุกตอนข้อมูลมา เช่น `ProfileSkeleton` ของหน้าโปรไฟล์ ดูหน้าตาตอนโหลดได้ที่ Next DevTools → Navigation Inspector → Pause on navigations (ปิดแผงแล้ว toggle จะปิดเอง)
 - **ผู้ใช้ที่ล็อกอินอยู่:** เรียก `getCurrentUser()` จาก `features/auth/current-user.ts` (`GET /auth/me`) ครอบด้วย React `cache()` เรียกกี่ที่ก็ยิง api ครั้งเดียวต่อ request ตัวอย่างคือ `components/header/current-account-menu.tsx` ที่ส่งเฉพาะ field ที่เมนูใช้ไปให้ client component
 - **ส่วนที่อยู่ทุกหน้า (header):** ถ้าโหลดข้อมูลไม่ได้ อย่าให้ทั้งหน้าพัง ให้ catch แล้วแสดงแบบไม่มีข้อมูล เช่นเมนูบัญชีที่ไม่มีการ์ดโปรไฟล์แต่ยัง logout ได้ (เรียก `unstable_rethrow(e)` ก่อนเสมอ เพราะ `getCurrentUser` อาจ `redirect()`)
 - **redirect ที่ต้องอ่าน cookie:** ต้องอยู่ใน `<Suspense>` เหมือนกัน และเพราะ stream เริ่มไปแล้ว `redirect()` จะกลายเป็น redirect ฝั่ง client (ได้ `200` ไม่ใช่ `307`) เช่น `/profile` ที่ `RedirectToOwnProfile` ส่งไป `/profile/<id ของตัวเอง>`
