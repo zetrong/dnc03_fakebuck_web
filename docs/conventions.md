@@ -104,6 +104,21 @@ src/
 - เรียก `toast.error(message)` จาก `sonner` ใน client component ข้อความมาจาก `Result` ของ action หรือ `lib/error-messages.ts` เหมือนฟอร์ม
 - `<Toaster />` (`components/ui/sonner.tsx`) วางไว้ใน root layout ครั้งเดียว ไม่ต้องวางซ้ำในหน้า
 - ระหว่างรอ ปุ่มใช้ `disabled={isPending}` และแสดง `<Spinner />` (`components/ui/spinner.tsx`) พร้อม `aria-label` ภาษาไทย เพราะค่า default ของ shadcn เป็น `"Loading"`
+- หลายปุ่มใช้ `useTransition` ตัวเดียว ให้เก็บว่ากดปุ่มไหน (`useState`) แล้วแสดง spinner เฉพาะปุ่มนั้น ส่วนทุกปุ่ม `disabled` ระหว่างรอ (ดู `FriendshipButtons`)
+
+### ปุ่มที่แสดงตามสถานะจาก server
+
+ตัวอย่างคือ `FriendshipButtons` (`features/friend/components/friendship-buttons.tsx`) ที่รับ `status` จาก Server Component แล้วเลือกปุ่ม
+
+- หลัง action ตอบกลับให้ `router.refresh()` **ทุกครั้ง แม้จะล้มเหลว** เพราะ 404/409 ส่วนใหญ่แปลว่าสถานะเปลี่ยนไปแล้ว (เช่นอีกฝ่ายยกเลิกไปก่อน) server จะส่งสถานะใหม่มาให้ปุ่มถูกต้อง ไม่ต้องเก็บสถานะไว้ใน client
+- ไม่ต้อง toast ตอนสำเร็จ ปุ่มที่เปลี่ยนไปบอกผลอยู่แล้ว ส่วนกรณี action throw (request ไปหา Next server ล้ม) toast แล้วไม่ต้อง refresh
+- เรียก `router.refresh()` ใน transition เดียวกัน `isPending` จึงค้างไว้จนปุ่มใหม่มาถึง
+
+### Dialog ยืนยันจากเมนู
+
+- เปิด `AlertDialog` จาก `DropdownMenuItem` ด้วย state ของ component (`open` / `onOpenChange`) แล้ววาง `AlertDialog` ไว้**นอก** `DropdownMenuContent` ถ้าวางไว้ข้างในจะปิดตามเมนู
+- ใส่ `modal={false}` ที่ `DropdownMenu` เพราะเมนูกับ dialog เป็น modal ของ Radix ทั้งคู่ ถ้าเปิดซ้อนกันอาจทำให้หน้ากดอะไรไม่ได้หลังปิด dialog
+- action ที่ย้อนไม่ได้ (เช่นเลิกเป็นเพื่อน) ใช้ `AlertDialogAction variant="destructive"`
 
 ## ฟอร์ม
 
