@@ -71,7 +71,8 @@ src/
 
 - `app/` มีแค่ routing ส่วน `page.tsx` ประกอบหน้าจาก component ของ `features/` ไม่ใส่ logic ของฟอร์มหรือการเรียก api ไว้ในนี้
 - โค้ดของฟีเจอร์ไหนอยู่ใน `features/<feature>/` ของฟีเจอร์นั้น ของที่ใช้ข้ามฟีเจอร์ค่อยย้ายไป `components/` หรือ `lib/`
-- ฟีเจอร์ตอนนี้มี `auth` (login, register, logout, session) และ `profile` (หน้าโปรไฟล์: `api/profile.api.ts` เรียก `GET /users/:id`, `components/`, `types.ts` มี `PublicUser`, `format.ts` ฟังก์ชันจัดรูปแบบชื่อและวันที่)
+- ฟีเจอร์ตอนนี้มี `auth` (login, register, logout, session) และ `profile` (หน้าโปรไฟล์: `api/profile.api.ts` เรียก `GET /users/:id` และอัปโหลดรูป `PUT /users/me/{profile,cover}-image`, `actions/upload-image.action.ts`, `schemas/upload-image.schema.ts`, `components/`, `types.ts` มี `PublicUser`, `format.ts` ฟังก์ชันจัดรูปแบบชื่อและวันที่)
+- งานที่ทำหลายขั้นมี plan อยู่ใน `docs/plans/` เช่น `docs/plans/profile-images.md`
 - หน้าที่ทำ UI ก่อนต่อ api ใช้ข้อมูลตัวอย่างจากไฟล์ `features/<feature>/placeholder-*.ts` ที่ type ตรงกับ api (หน้าโปรไฟล์เคยใช้ `placeholder-user.ts`) component รับข้อมูลผ่าน props วันที่ต่อ api จะเปลี่ยนแค่ที่มาของข้อมูล แล้วลบไฟล์ placeholder ทิ้ง
 - import ใช้ alias `@/` เสมอ เช่น `@/features/auth/...` ไม่ใช้ relative path ข้ามโฟลเดอร์
 
@@ -166,11 +167,21 @@ type RegisterResult = {
 - ข้อความใน `fieldErrors` / `formError` เป็นข้อความภาษาไทยที่พร้อมแสดงแล้ว ฟอร์มเอาไปแสดงอย่างเดียว ไม่ต้อง map เอง
 - เรียก `redirect()` นอก try/catch เสมอ เพราะ `redirect()` ทำงานด้วยการ throw ถ้าอยู่ใน try จะถูก catch กลืนไป
 
+#### Action ที่รับไฟล์
+
+ตัวอย่างคือ `uploadImageAction` (`features/profile/actions/upload-image.action.ts`)
+
+- รับ `FormData` เป็น argument เดียว แล้วประกอบ object จาก `formData.get(...)` ไป `safeParse` กับ schema ที่ใช้ `z.file()` (ส่ง `File` ไปใน object ธรรมดาไม่ได้)
+- `z.file().mime()` เช็คได้แค่ `File.type` ที่เบราว์เซอร์เดาจากชื่อไฟล์ api ตรวจจากเนื้อไฟล์ จึงต้อง map error ชนิดไฟล์ที่ api ตอบกลับเป็นข้อความไทยด้วย
+- ขนาด body ของ Server Action ตั้งไว้ที่ `experimental.serverActions.bodySizeLimit: "6mb"` ใน `next.config.ts` (รูปไม่เกิน 5 MB + overhead ของ multipart) ถ้าจะรับไฟล์ใหญ่กว่านี้ต้องแก้ค่านี้ ส่วน proxy buffer body ได้ 10 MB (`proxyClientMaxBodySize`)
+- ห้าม log `ApiError` ทั้งก้อน เพราะ `cause` มี request รวมไฟล์อยู่ ให้ log แค่ `status` กับ `code`
+
 ### API layer
 
 - ขึ้นต้นด้วย `import "server-only"`
 - ระบุ type ของ response ด้วย `ApiSuccess<T>` แล้วคืน `res.data.data` (แกะ `{ data }` ออก)
 - type ของข้อมูลจาก api อยู่ใน `features/<feature>/types.ts` วันที่เก็บเป็น ISO string ไม่แปลงเป็น `Date`
+- **ส่งไฟล์ (multipart):** สร้าง `FormData` แล้วใช้ `api.putForm()` / `api.postForm()` axios ตั้ง `multipart/form-data` พร้อม boundary แทน `Content-Type: application/json` ที่เป็น default ให้เอง ถ้า api ต้องส่งต่อไปที่อื่น (เช่น Cloudinary) ให้ตั้ง `timeout` ยาวขึ้นเฉพาะ request นั้น (`uploadProfileImage` ใช้ 30 วินาที)
 
 ```ts
 export async function registerUser(body: RegisterUserBody): Promise<User> {
