@@ -21,17 +21,27 @@ export function ProfileHeader({ user, isOwner }: ProfileHeaderProps) {
   return (
     <section className="bg-card shadow-sm">
       <div className="mx-auto max-w-[1100px] px-0 sm:px-4">
-        {/* Cover: the photo when set, otherwise a grey gradient. */}
-        <div
-          role={user.coverImageUrl ? "img" : undefined}
-          aria-label={user.coverImageUrl ? `รูปหน้าปกของ ${name}` : undefined}
-          className="h-48 bg-linear-to-b from-secondary to-muted-foreground/40 bg-cover bg-center sm:h-72 sm:rounded-b-lg lg:h-[400px]"
-          style={
-            user.coverImageUrl
-              ? { backgroundImage: `url(${user.coverImageUrl})` }
-              : undefined
-          }
-        />
+        {/* The button sits beside the cover, not in it: children of
+            role="img" are hidden from screen readers. */}
+        <div className="relative">
+          {/* Cover: the photo when set, otherwise a grey gradient. */}
+          <div
+            role={user.coverImageUrl ? "img" : undefined}
+            aria-label={user.coverImageUrl ? `รูปหน้าปกของ ${name}` : undefined}
+            className="h-48 bg-linear-to-b from-secondary to-muted-foreground/40 bg-cover bg-center sm:h-72 sm:rounded-b-lg lg:h-[400px]"
+            style={
+              user.coverImageUrl
+                ? { backgroundImage: `url(${user.coverImageUrl})` }
+                : undefined
+            }
+          />
+          {isOwner && (
+            <ProfileImageUploadButton
+              kind="cover"
+              className="absolute right-4 bottom-4"
+            />
+          )}
+        </div>
 
         <div className="flex flex-col items-center gap-3 px-4 pb-4 sm:flex-row sm:items-end sm:gap-4 sm:px-8">
           {/* Pulled up over the cover by half its height. */}

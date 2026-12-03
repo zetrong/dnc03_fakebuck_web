@@ -31,9 +31,10 @@ type ProfileImageUploadButtonProps = {
   className?: string;
 };
 
-// Round camera button that uploads as soon as a file is picked, then
-// refreshes the page so the profile and the header show the new image.
-// Failures show as a toast: there is no form to put an Alert in.
+// Camera button that uploads as soon as a file is picked, then refreshes
+// the page so the profile and the header show the new image. Round and
+// icon-only for the profile picture; with a label (from sm up) for the
+// cover. Failures show as a toast: there is no form to put an Alert in.
 export function ProfileImageUploadButton({
   kind,
   className,
@@ -90,19 +91,26 @@ export function ProfileImageUploadButton({
     });
   }
 
+  const isCover = kind === "cover";
+
   return (
     <>
       <Button
         type="button"
         variant="secondary"
-        size="icon-lg"
-        className={cn("rounded-full", className)}
+        size={isCover ? "lg" : "icon-lg"}
+        className={cn(!isCover && "rounded-full", className)}
         disabled={isPending}
         aria-label={LABELS[kind]}
         title={LABELS[kind]}
         onClick={() => inputRef.current?.click()}
       >
-        {isPending ? <Spinner aria-label="กำลังอัปโหลด" /> : <CameraIcon />}
+        {isPending ? (
+          <Spinner data-icon="inline-start" aria-label="กำลังอัปโหลด" />
+        ) : (
+          <CameraIcon data-icon="inline-start" />
+        )}
+        {isCover && <span className="hidden sm:inline">{LABELS.cover}</span>}
       </Button>
       <input
         ref={inputRef}
