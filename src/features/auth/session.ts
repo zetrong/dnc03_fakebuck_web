@@ -74,6 +74,15 @@ export async function getRefreshToken(): Promise<string | undefined> {
   return cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
 }
 
+// For a Server Action whose access token the api rejected (401) while the
+// cookie was still there. The refresh token is kept: on the next request
+// proxy.ts finds no access cookie and refreshes, or sends the user to
+// /login if the refresh token is no good either.
+export async function clearAccessToken(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(ACCESS_TOKEN_COOKIE);
+}
+
 export async function clearSession(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(ACCESS_TOKEN_COOKIE);
