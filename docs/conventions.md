@@ -98,6 +98,13 @@ src/
 - ข้อความที่ผู้ใช้เห็นเป็นภาษาไทย ส่วน comment ในโค้ดและ commit message เป็นภาษาอังกฤษ
 - ใน JSX ใช้ `&quot;` แทน `"` (eslint บังคับ)
 
+### Toast
+
+- ใช้แสดงผลของ action ที่ไม่มีฟอร์มให้วาง `Alert` เช่น ปุ่มอัปโหลดรูปที่วางทับรูป (`ProfileImageUploadButton`) ถ้าเป็นฟอร์มให้ใช้ `fieldErrors` / `formError` ตามหัวข้อ [ฟอร์ม](#ฟอร์ม)
+- เรียก `toast.error(message)` จาก `sonner` ใน client component ข้อความมาจาก `Result` ของ action หรือ `lib/error-messages.ts` เหมือนฟอร์ม
+- `<Toaster />` (`components/ui/sonner.tsx`) วางไว้ใน root layout ครั้งเดียว ไม่ต้องวางซ้ำในหน้า
+- ระหว่างรอ ปุ่มใช้ `disabled={isPending}` และแสดง `<Spinner />` (`components/ui/spinner.tsx`) พร้อม `aria-label` ภาษาไทย เพราะค่า default ของ shadcn เป็น `"Loading"`
+
 ## ฟอร์ม
 
 ใช้ฟอร์มสมัครสมาชิก (`features/auth/components/register-form.tsx`) เป็นแบบ
