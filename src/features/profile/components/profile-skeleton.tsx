@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProfileFriendsCardSkeleton } from "@/features/friend/components/profile-friends-card";
 
 // Shown while a profile loads. Same boxes and sizes as ProfileHeader and
 // ProfileIntro, so the page doesn't jump when the real one streams in.
@@ -26,7 +27,7 @@ export function ProfileSkeleton() {
       </section>
 
       <div className="mx-auto max-w-[1100px] p-4">
-        <div className="w-full lg:max-w-[360px]">
+        <div className="flex w-full flex-col gap-4 lg:max-w-[360px]">
           <Card>
             <CardHeader>
               <Skeleton className="h-6 w-24" />
@@ -36,6 +37,7 @@ export function ProfileSkeleton() {
               <Skeleton className="h-5 w-40" />
             </CardContent>
           </Card>
+          <ProfileFriendsCardSkeleton />
         </div>
       </div>
     </div>

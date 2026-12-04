@@ -1,7 +1,12 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import { getCurrentUser } from "@/features/auth/current-user";
 import { getAccessToken } from "@/features/auth/session";
+import {
+  ProfileFriendsCard,
+  ProfileFriendsCardSkeleton,
+} from "@/features/friend/components/profile-friends-card";
 import { getUserById } from "@/features/profile/api/profile.api";
 import { ProfileHeader } from "@/features/profile/components/profile-header";
 import { ProfileIntro } from "@/features/profile/components/profile-intro";
@@ -40,8 +45,11 @@ export async function UserProfile({ userId }: { userId: string }) {
     <>
       <ProfileHeader user={user} isOwner={isOwner} />
       <div className="mx-auto max-w-[1100px] p-4">
-        <div className="w-full lg:max-w-[360px]">
+        <div className="flex w-full flex-col gap-4 lg:max-w-[360px]">
           <ProfileIntro user={user} />
+          <Suspense fallback={<ProfileFriendsCardSkeleton />}>
+            <ProfileFriendsCard userId={user.id} isOwner={isOwner} />
+          </Suspense>
         </div>
       </div>
     </>
