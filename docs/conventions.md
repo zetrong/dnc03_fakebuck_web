@@ -44,6 +44,11 @@ src/
 │   │   ├── layout.tsx
 │   │   ├── error.tsx         # error ที่ไม่คาดคิดของทุกหน้าใน (main) แสดงใต้ header
 │   │   ├── page.tsx          # หน้า home (/)
+│   │   ├── friends/          # หน้าเพื่อน: layout มีเมนูซ้าย (FriendsNav)
+│   │   │   ├── layout.tsx
+│   │   │   ├── page.tsx      # /friends คำขอเป็นเพื่อน
+│   │   │   ├── sent/page.tsx # /friends/sent คำขอที่ส่งไป
+│   │   │   └── list/page.tsx # /friends/list เพื่อนทั้งหมด
 │   │   └── profile/
 │   │       ├── page.tsx      # /profile → redirect ไปโปรไฟล์ของตัวเอง
 │   │       └── [userId]/     # หน้าโปรไฟล์ของทุกคน รวมถึงตัวเอง (/profile/:userId)
@@ -97,6 +102,7 @@ src/
 - รวม class ด้วย `cn()` จาก `@/lib/utils`
 - ข้อความที่ผู้ใช้เห็นเป็นภาษาไทย ส่วน comment ในโค้ดและ commit message เป็นภาษาอังกฤษ
 - ใน JSX ใช้ `&quot;` แทน `"` (eslint บังคับ)
+- รูปจาก Cloudinary ที่เป็นรูปโดดๆ (การ์ด, grid) ใช้ `next/image` พร้อม `unoptimized` และ `sizes` เช่น `UserPhoto` (`features/friend/components/user-photo.tsx`) Cloudinary ส่งไฟล์เองอยู่แล้ว Next จึงไม่ต้อง proxy และไม่ต้องตั้ง `images.remotePatterns` ส่วน avatar ใช้ `AvatarImage` ของ shadcn และรูปหน้าปกเป็น CSS background
 
 ### Toast
 
@@ -113,6 +119,7 @@ src/
 - หลัง action ตอบกลับให้ `router.refresh()` **ทุกครั้ง แม้จะล้มเหลว** เพราะ 404/409 ส่วนใหญ่แปลว่าสถานะเปลี่ยนไปแล้ว (เช่นอีกฝ่ายยกเลิกไปก่อน) server จะส่งสถานะใหม่มาให้ปุ่มถูกต้อง ไม่ต้องเก็บสถานะไว้ใน client
 - ไม่ต้อง toast ตอนสำเร็จ ปุ่มที่เปลี่ยนไปบอกผลอยู่แล้ว ส่วนกรณี action throw (request ไปหา Next server ล้ม) toast แล้วไม่ต้อง refresh
 - เรียก `router.refresh()` ใน transition เดียวกัน `isPending` จึงค้างไว้จนปุ่มใหม่มาถึง
+- ปุ่มเรียงแนวตั้งเต็มความกว้าง (การ์ด) ใช้ `w-full` ไม่ใช่ `flex-1` เพราะใน `flex-col` ค่า `flex-basis: 0` ของ `flex-1` จะทับความสูงของปุ่ม (`h-8`) ปุ่มจะเตี้ยลง `FriendshipButtons` มี prop `stacked` สลับให้
 
 ### Dialog ยืนยันจากเมนู
 
