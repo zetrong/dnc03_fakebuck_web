@@ -62,6 +62,8 @@ type FriendshipButtonsProps = {
   name: string;
   // How the signed-in user relates to them, which picks the buttons.
   status: FriendshipStatus;
+  // One button per row, full width (cards); otherwise side by side.
+  stacked?: boolean;
   className?: string;
 };
 
@@ -73,6 +75,7 @@ export function FriendshipButtons({
   userId,
   name,
   status,
+  stacked = false,
   className,
 }: FriendshipButtonsProps) {
   const router = useRouter();
@@ -116,14 +119,17 @@ export function FriendshipButtons({
     return Icon ? <Icon data-icon="inline-start" /> : null;
   }
 
-  const wrapper = cn("flex gap-2", className);
+  const wrapper = cn("flex gap-2", stacked && "flex-col", className);
+  // Not flex-1 when stacked: in a column its flex-basis of 0 would
+  // override the button's height.
+  const button = stacked ? "w-full" : "flex-1";
 
   switch (status) {
     case "NONE":
       return (
         <div className={wrapper}>
           <Button
-            className="flex-1"
+            className={button}
             disabled={isPending}
             onClick={() => run("send")}
           >
@@ -138,7 +144,7 @@ export function FriendshipButtons({
         <div className={wrapper}>
           <Button
             variant="secondary"
-            className="flex-1"
+            className={button}
             disabled={isPending}
             onClick={() => run("cancel")}
           >
@@ -152,7 +158,7 @@ export function FriendshipButtons({
       return (
         <div className={wrapper}>
           <Button
-            className="flex-1"
+            className={button}
             disabled={isPending}
             onClick={() => run("accept")}
           >
@@ -161,7 +167,7 @@ export function FriendshipButtons({
           </Button>
           <Button
             variant="secondary"
-            className="flex-1"
+            className={button}
             disabled={isPending}
             onClick={() => run("reject")}
           >
@@ -180,7 +186,7 @@ export function FriendshipButtons({
             <DropdownMenuTrigger asChild>
               <Button
                 variant="secondary"
-                className="flex-1"
+                className={button}
                 disabled={isPending}
               >
                 {icon("unfriend", UserCheckIcon)}

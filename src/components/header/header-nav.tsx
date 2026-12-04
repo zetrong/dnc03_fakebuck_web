@@ -8,6 +8,7 @@ import {
   HouseIcon,
   StoreIcon,
   TvMinimalPlayIcon,
+  UserRoundIcon,
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -15,9 +16,11 @@ import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
-// Only / exists so far; the other tabs lead to pages still to be built.
+// Only / and /friends exist so far; the other tabs lead to pages still to
+// be built. A tab is active on its own path and everything under it.
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "หน้าหลัก", icon: HouseIcon },
+  { href: "/friends", label: "เพื่อน", icon: UserRoundIcon },
   { href: "/watch", label: "วิดีโอ", icon: TvMinimalPlayIcon },
   { href: "/marketplace", label: "Marketplace", icon: StoreIcon },
   { href: "/groups", label: "กลุ่ม", icon: UsersIcon },
