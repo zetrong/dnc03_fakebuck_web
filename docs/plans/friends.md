@@ -1,6 +1,6 @@
 # Plan: เพื่อน (ฝั่ง Web)
 
-> **สถานะ:** กำลัง implement (ขั้น 12–14 เสร็จ ต่อไปขั้น 15)
+> **สถานะ:** เสร็จแล้ว (ขั้น 12–15) ดู [ผลการ implement](#ผลการ-implement-ฝั่ง-web)
 >
 > ส่วนของ API อยู่ใน repo api ที่ `docs/plans/friends.md` และ `docs/api/friends/*.md` (9 endpoint ใช้งานได้แล้ว)
 
@@ -167,10 +167,58 @@ API ส่งคำขอ ยกเลิก ยอมรับ ปฏิเส�
   - ทดสอบในเบราว์เซอร์ด้วย 2 บัญชี: ครบทั้ง 4 สถานะ, เลิกเป็นเพื่อนต้องผ่าน dialog, เปิดสองแท็บแล้วยกเลิกจากอีกแท็บ → กดในแท็บเก่าได้ toast และปุ่มเปลี่ยนตามจริง, โปรไฟล์ตัวเองไม่มีปุ่ม
 - [x] **14. หน้า `/friends` + แท็บ "เพื่อน" ใน header** layout + เมนูซ้าย + 3 หน้า + การ์ด + skeleton
   - ทดสอบ: แต่ละหน้าเห็นรายการถูกทิศ เรียงใหม่สุดก่อน, กดปุ่มในการ์ดแล้วการ์ดหายหรือเปลี่ยน, เมนูและแท็บ header active ถูกหน้า, จอแคบเมนูอยู่ด้านบน
-- [ ] **15. การ์ด "เพื่อน" บนโปรไฟล์**
+- [x] **15. การ์ด "เพื่อน" บนโปรไฟล์**
   - ทดสอบ: โปรไฟล์ตัวเองและคนอื่นเห็นเพื่อนชุดเดียวกับ API, ไม่เกิน 9 คน, ลิงก์ "ดูเพื่อนทั้งหมด" เฉพาะเจ้าของ
 
-(เลขขั้นต่อจากฝั่ง API ซึ่งเป็นขั้น 1–11) เมื่อเสร็จครบให้เพิ่มหัวข้อ "ผลการ implement (ฝั่ง Web)" แบบเดียวกับ plan ฝั่ง API
+(เลขขั้นต่อจากฝั่ง API ซึ่งเป็นขั้น 1–11)
+
+## ผลการ implement (ฝั่ง Web)
+
+เสร็จวันที่ 2026-12-04 ทำทีละขั้นตาม plan
+
+### Commits
+
+| ขั้น   | Commit                           | เรื่อง                                                                      |
+| ---- | -------------------------------- | ------------------------------------------------------------------------- |
+| plan | `8260e39`                        | plan นี้                                                                    |
+| 12   | `c599ef7`, `85021c6`             | types, api functions, schema, `clearAccessToken`, 5 actions + conventions |
+| 13   | `728e100`                        | shadcn `alert-dialog`                                                     |
+| 13   | `2215612`, `43f8327`             | ปุ่มเพื่อนบนโปรไฟล์ + conventions                                              |
+| 14   | `0e4571c`, `e787d91`             | หน้า `/friends` 3 หน้า + แท็บ header + conventions                           |
+| 15   | `feat: show friends on profiles` | การ์ด "เพื่อน" บนโปรไฟล์ + หัวข้อนี้                                              |
+
+### ที่ได้
+
+- `features/friend/`: `types.ts`, `api/friend.api.ts` (9 ฟังก์ชัน), `schemas/friend-user-id.schema.ts`, `actions/` (5 action ที่เรียก `runFriendAction` ใน `friend-action-result.ts`), `components/` (`FriendshipButtons`, `FriendshipActions`, `FriendsNav`, 3 view ของหน้า `/friends`, `FriendGrid`, `FriendCard`, `UserPhoto`, `FriendGridSkeleton`, `ProfileFriendsCard`)
+- `app/(main)/friends/`: layout + `/friends`, `/friends/sent`, `/friends/list`
+- `features/auth/session.ts`: `clearAccessToken()`
+- `components/ui/alert-dialog.tsx` (shadcn), แท็บ "เพื่อน" ใน `HeaderNav`
+- `docs/conventions.md`: Action ที่ไม่มี field, 401 ใน action, ปุ่มที่แสดงตามสถานะจาก server, Dialog ยืนยันจากเมนู, `next/image` กับรูป Cloudinary, route `friends/`
+
+### ตัดสินใจระหว่าง implement
+
+- 5 action ใช้ `runFriendAction(actionName, input, call)` ตัวเดียว (validate → อ่าน token → เรียก api → แปลง error) แทนให้แต่ละ action เรียก `toFriendActionFailure` เอง ไฟล์ action จึงเหลือบรรทัดเดียว
+- api function ที่เป็นการเขียนคืน `void` เพราะ client `router.refresh()` เพื่อเอาสถานะใหม่จาก server อยู่แล้ว
+- `DropdownMenu` ของปุ่ม "เพื่อน" ตั้ง `modal={false}` กันหน้ากดไม่ได้หลังปิด `AlertDialog`
+- shadcn CLI จะเขียนทับ `button.tsx` ตอน `add alert-dialog` แต่ diff เป็นแค่ format หลัง `pnpm format` ไฟล์จึงเหมือนเดิม
+- `FriendshipButtons` มี prop `stacked` (ใช้ในการ์ด) ให้ปุ่มเป็น `w-full` แทน `flex-1` เจอตอนทดสอบในเบราว์เซอร์ว่า `flex-1` ใน `flex-col` ทำให้ปุ่มเตี้ย
+- การ์ดบน `/friends` ใช้สถานะของหน้านั้น (incoming / sent / list) ไม่โหลดสถานะทีละคน
+- `ProfileFriendsCard` แสดงเพื่อนล่าสุด 9 คนจากรายการที่ API เรียงมาแล้ว (โหลดทั้งหมดเพราะ API ยังไม่มี pagination) และใช้ skeleton เดียวกันใน `ProfileSkeleton`
+
+### ผลการทดสอบ
+
+- ทุกขั้น: `pnpm format`, `pnpm lint`, `pnpm exec tsc --noEmit`, `pnpm build` ผ่าน
+- curl ด้วย cookie ของผู้ใช้ทดสอบ (ลบทิ้งทุกครั้ง): ปุ่มบนโปรไฟล์ตรงทั้ง 4 สถานะและไม่มีบนโปรไฟล์ตัวเอง, หน้า `/friends` ทั้ง 3 หน้าเห็นรายการถูกทิศ เรียงใหม่สุดก่อน มีหัวข้อพร้อมจำนวน ข้อความว่าง และ title ถูก, การ์ดเพื่อนบนโปรไฟล์แสดง 9 จาก 10 คน ลิงก์ "ดูเพื่อนทั้งหมด" เฉพาะเจ้าของ และ "ยังไม่มีเพื่อน" เมื่อไม่มี
+- ขั้น 13: ผู้ใช้ทดสอบในเบราว์เซอร์ด้วย 2 บัญชีผ่าน
+- ขั้น 14–15: ทดสอบด้วย Claude in Chrome ที่ `http://friends-test.localhost:3000` (cookie แยกจาก session ของผู้ใช้ที่ `localhost`): ยืนยัน / ลบคำขอ / ยกเลิกคำขอ / เลิกเป็นเพื่อนผ่าน dialog แล้วการ์ดหาย, คำขอที่ถูกยกเลิกไปก่อนได้ toast "คำขอนี้ถูกยกเลิกหรือตอบไปแล้ว", ปิด dialog แล้วหน้ายังกดได้, เมนูซ้ายและแท็บ header active ถูกหน้า, จอแคบเมนูเป็นแถวด้านบน, รูปจาก Cloudinary แสดงได้, การ์ดเพื่อนบนโปรไฟล์และลิงก์ไป `/friends/list` ใช้ได้
+- `127.0.0.1:3000` ใช้ทดสอบไม่ได้: dev server ของ Next บล็อก origin นี้ (ต้องตั้ง `allowedDevOrigins`) หน้าจึงไม่ hydrate ใช้ `*.localhost` แทน
+
+### ข้อจำกัดที่รู้อยู่
+
+- รายการทั้งหมดยังไม่มี pagination (การ์ดบนโปรไฟล์โหลดเพื่อนทั้งหมดแล้วแสดง 9 คน)
+- ไม่มีตัวเลขจำนวนในเมนูซ้ายและแท็บ header (ตั้งใจ ดู [การตัดสินใจ](#การตัดสินใจ))
+- โปรไฟล์คนอื่นยังไม่มีหน้ารายการเพื่อนเต็ม
+- จอแคบ ปุ่มเพื่อนบนโปรไฟล์โหลดทีหลังชื่อ หน้าจึงขยับลงเล็กน้อย (ยอมรับไว้ใน plan)
 
 ## การทดสอบ
 
